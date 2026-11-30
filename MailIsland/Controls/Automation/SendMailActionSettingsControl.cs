@@ -12,8 +12,6 @@ public class SendMailActionSettingsControl : ActionSettingsControlBase<SendMailA
 {
     private readonly ComboBox _accountCombo;
     private readonly TextBox _toBox;
-    private readonly TextBox _ccBox;
-    private readonly TextBox _bccBox;
     private readonly TextBox _subjectBox;
     private readonly TextBox _bodyBox;
     private readonly CheckBox _saveSentCheck;
@@ -43,12 +41,6 @@ public class SendMailActionSettingsControl : ActionSettingsControlBase<SendMailA
 
         _toBox = CreateTextBox("多个地址用逗号或分号分隔");
         _toBox.TextChanged += (_, _) => Settings.To = _toBox.Text ?? "";
-
-        _ccBox = CreateTextBox("可留空");
-        _ccBox.TextChanged += (_, _) => Settings.Cc = _ccBox.Text ?? "";
-
-        _bccBox = CreateTextBox("可留空");
-        _bccBox.TextChanged += (_, _) => Settings.Bcc = _bccBox.Text ?? "";
 
         _subjectBox = CreateTextBox("邮件主题");
         _subjectBox.TextChanged += (_, _) => Settings.Subject = _subjectBox.Text ?? "";
@@ -80,8 +72,6 @@ public class SendMailActionSettingsControl : ActionSettingsControlBase<SendMailA
         panel.Children.Add(Row("发件账号", _accountCombo));
         panel.Children.Add(_emptyHint);
         panel.Children.Add(Row("收件人", _toBox));
-        panel.Children.Add(Row("抄送", _ccBox));
-        panel.Children.Add(Row("密送", _bccBox));
         panel.Children.Add(Row("主题", _subjectBox));
         panel.Children.Add(new TextBlock { Text = "正文", FontSize = 12 });
         panel.Children.Add(_bodyBox);
@@ -101,8 +91,6 @@ public class SendMailActionSettingsControl : ActionSettingsControlBase<SendMailA
         base.OnInitialized();
 
         _toBox.Text = Settings.To;
-        _ccBox.Text = Settings.Cc;
-        _bccBox.Text = Settings.Bcc;
         _subjectBox.Text = Settings.Subject;
         _bodyBox.Text = Settings.Body;
         _saveSentCheck.IsChecked = Settings.SaveSentCopy;

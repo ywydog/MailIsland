@@ -58,8 +58,13 @@
                     </StackPanel>
 
                     <StackPanel Orientation="Horizontal" Spacing="10">
-                        <TextBlock Text="显示名" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                        <TextBox x:Name="DisplayNameBox" MinWidth="240" />
+                        <TextBlock Text="发件名称"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                   ToolTip.Tip="收件人看到的发件人名称，同时作为账号列表中的名称" />
+                        <TextBox x:Name="DisplayNameBox"
+                                 MinWidth="240"
+                                 Watermark="例如：张老师" />
                     </StackPanel>
 
                     <StackPanel Orientation="Horizontal" Spacing="10">

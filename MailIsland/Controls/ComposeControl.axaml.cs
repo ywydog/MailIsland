@@ -1,12 +1,9 @@
 using System;
-using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.Platform.Storage;
 using ClassIsland.Shared;
 using MailIsland.ConfigHandlers;
 using MailIsland.Logic.Config;
-using MailIsland.Models;
 using MailIsland.Services;
 using MailIsland.SettingsPage.SettingsViewModels;
 
@@ -71,30 +68,6 @@ public partial class ComposeControl : UserControl
         {
             Sent?.Invoke(this, EventArgs.Empty);
             Close();
-        }
-    }
-
-    private async void OnAddAttachmentClick(object? sender, RoutedEventArgs e)
-    {
-        if (_compose is null) return;
-
-        var topLevel = TopLevel.GetTopLevel(this);
-        if (topLevel is null) return;
-
-        var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-        {
-            Title = "选择附件",
-            AllowMultiple = true,
-        });
-
-        _compose.AddAttachments(files.Select(file => file.Path.LocalPath));
-    }
-
-    private void OnRemoveAttachmentClick(object? sender, RoutedEventArgs e)
-    {
-        if (_compose is not null && sender is Button { DataContext: ComposeAttachment attachment })
-        {
-            _compose.RemoveAttachment(attachment);
         }
     }
 

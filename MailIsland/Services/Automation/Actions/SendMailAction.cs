@@ -41,18 +41,6 @@ public class SendMailAction(
             throw new InvalidOperationException($"发送邮件：收件人格式不正确：{string.Join("、", to.Invalid)}");
         }
 
-        var cc = AddressListParser.Parse(Settings.Cc);
-        if (cc.HasInvalid)
-        {
-            throw new InvalidOperationException($"发送邮件：抄送格式不正确：{string.Join("、", cc.Invalid)}");
-        }
-
-        var bcc = AddressListParser.Parse(Settings.Bcc);
-        if (bcc.HasInvalid)
-        {
-            throw new InvalidOperationException($"发送邮件：密送格式不正确：{string.Join("、", bcc.Invalid)}");
-        }
-
         var message = BuildMessage(account);
         var plainPassword = config.Protector.Decrypt(account.EncryptedPassword);
 
@@ -96,8 +84,6 @@ public class SendMailAction(
         message.From.Add(new MailboxAddress(account.DisplayName, account.Email));
 
         AddAddresses(message.To, Settings.To);
-        AddAddresses(message.Cc, Settings.Cc);
-        AddAddresses(message.Bcc, Settings.Bcc);
 
         message.Subject = Settings.Subject?.Trim() ?? "";
         message.Date = DateTimeOffset.Now;
