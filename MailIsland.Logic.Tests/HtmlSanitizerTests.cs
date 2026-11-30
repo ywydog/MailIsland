@@ -59,6 +59,19 @@ public class HtmlSanitizerTests
     }
 
     [Fact]
+    public void RemovesFormControlsButKeepsText()
+    {
+        var html = "<form><button>提交</button><p>说明</p><input value=\"x\" /></form>";
+        var clean = HtmlSanitizer.Sanitize(html);
+
+        Assert.DoesNotContain("<form", clean);
+        Assert.DoesNotContain("<button", clean);
+        Assert.DoesNotContain("<input", clean);
+        Assert.Contains("提交", clean);
+        Assert.Contains("说明", clean);
+    }
+
+    [Fact]
     public void ToPlainText_RemovesTagsAndScripts()
     {
         var html = "<p>你好 <b>世界</b></p><script>alert(1)</script><style>.x{}</style>";

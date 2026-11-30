@@ -42,7 +42,8 @@ public static class HtmlSanitizer
             }
             if (name is "iframe" or "object" or "embed" or "form" or "input" or "button")
             {
-                node.ParentNode?.RemoveChild(node, false);
+                // 删除节点本身但保留子内容（如按钮文字、iframe 回退文本），这些文字仍可读
+                node.ParentNode?.RemoveChild(node, keepGrandChildren: true);
                 continue;
             }
 

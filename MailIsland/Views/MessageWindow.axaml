@@ -42,18 +42,14 @@
                        IsVisible="{Binding HasMessageType}"
                        Margin="0,0,0,8" />
 
-            <!-- 正文区占满剩余高度，窗口缩放时自动适应 -->
+            <!-- 正文区占满剩余高度，窗口缩放时自动适应；支持 HTML 排版 -->
             <ScrollViewer Grid.Row="3"
                           x:Name="BodyScroll"
                           VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled"
                           MinHeight="60"
                           Margin="0,4,0,12">
-                <TextBlock Text="{Binding Body}"
-                           TextWrapping="Wrap"
-                           FontSize="15"
-                           LineHeight="24"
-                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                <ContentControl x:Name="BodyHost" />
             </ScrollViewer>
 
             <!-- 滚动/倒计时/下载状态，样式与询问窗的倒计时面板一致 -->

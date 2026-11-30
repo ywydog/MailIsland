@@ -124,7 +124,11 @@ public partial class MessageWindow : MyWindow
         _viewModel.Sender = mail.SenderDisplay;
         _viewModel.MessageType = type?.Name ?? "";
         _viewModel.HasMessageType = !string.IsNullOrWhiteSpace(type?.Name);
-        _viewModel.Body = string.IsNullOrWhiteSpace(mail.TextBody) ? "(无正文)" : mail.TextBody;
+        BodyHost.Content = HtmlToAvaloniaRenderer.Build(
+            mail.HasHtml ? mail.HtmlBody : null,
+            mail.TextBody,
+            loadRemoteImages: false,
+            inlineResolver: null);
         _viewModel.AttachmentSummary = mail.Attachments.Count > 0
             ? $"含 {mail.Attachments.Count} 个附件"
             : "";

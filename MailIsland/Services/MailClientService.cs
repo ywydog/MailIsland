@@ -57,7 +57,8 @@ public sealed class MailClientService : IMailClientService
 
     /// <summary>拉取“已发送”文件夹中的最近邮件。</summary>
     public async Task<List<MailMessage>> FetchSentAsync(
-        MailAccountSettings account, string plainPassword, int count, CancellationToken ct)
+        MailAccountSettings account, string plainPassword, int count, CancellationToken ct,
+        bool includeBodies = true)
     {
         using var client = new ImapClient();
         await ConnectAsync(client, account, plainPassword, ct);
@@ -66,7 +67,7 @@ public sealed class MailClientService : IMailClientService
                    ?? throw new InvalidOperationException("未找到“已发送”文件夹。");
 
         await sent.OpenAsync(FolderAccess.ReadOnly, ct);
-        var result = await FetchFromFolderAsync(sent, count, includeBodies: true, ct);
+        var result = await FetchFromFolderAsync(sent, count, includeBodies, ct);
 
         await client.DisconnectAsync(true, ct);
         return result;
@@ -336,6 +337,13 @@ public sealed class MailClientService : IMailClientService
         {
             index++;
 
+            // 正文内嵌图片（带 Content-ID 的 image/*）已在正文中展示，不再重复列为附件
+            if (part is BodyPartBasic { ContentId: { Length: > 0 } } inline &&
+                inline.ContentType.MimeType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
             var fileName = part.FileName;
             if (string.IsNullOrWhiteSpace(fileName))
             {
@@ -379,30 +387,34 @@ public sealed class MailClientService : IMailClientService
         return null;
     }
 
-    /// <summary>拉取正文：优先 HTML；同时派生平文本，供关键词匹配与提醒正文使用。</summary>
+    /// <summary>拉取正文：优先 HTML；同时优先采用服务器提供的纯文本，缺失时由 HTML 派生。</summary>
     private static async Task PopulateBodyAsync(
         IMailFolder inbox, IMessageSummary summary, MailMessage message, CancellationToken ct)
     {
-        if (summary.HtmlBody != null)
-        {
-            var htmlEntity = await inbox.GetBodyPartAsync(summary.UniqueId, summary.HtmlBody, ct);
-            if (htmlEntity is TextPart htmlText)
-            {
-                message.HtmlBody = htmlText.Text;
-                message.HasHtml = true;
-                message.TextBody = HtmlSanitizer.ToPlainText(htmlText.Text);
-            }
-            return;
-        }
+        string? plainText = null;
 
         if (summary.TextBody != null)
         {
             var textEntity = await inbox.GetBodyPartAsync(summary.UniqueId, summary.TextBody, ct);
-            if (textEntity is TextPart text)
+            if (textEntity is TextPart text && !string.IsNullOrWhiteSpace(text.Text))
             {
-                message.TextBody = text.Text;
+                plainText = text.Text;
             }
         }
+
+        if (summary.HtmlBody != null)
+        {
+            var htmlEntity = await inbox.GetBodyPartAsync(summary.UniqueId, summary.HtmlBody, ct);
+            if (htmlEntity is TextPart htmlText && !string.IsNullOrWhiteSpace(htmlText.Text))
+            {
+                message.HtmlBody = htmlText.Text;
+                message.HasHtml = true;
+            }
+        }
+
+        message.TextBody = !string.IsNullOrWhiteSpace(plainText)
+            ? plainText
+            : message.HasHtml ? HtmlSanitizer.ToPlainText(message.HtmlBody) : "";
     }
 
     /// <summary>把 MailKit 的字节进度换算成百分比，供界面进度条使用。</summary>

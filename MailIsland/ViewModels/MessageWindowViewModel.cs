@@ -8,7 +8,6 @@ public partial class MessageWindowViewModel : ObservableObject
     [ObservableProperty] private string _sender = "";
     [ObservableProperty] private string _messageType = "";
     [ObservableProperty] private bool _hasMessageType;
-    [ObservableProperty] private string _body = "";
     [ObservableProperty] private string _acknowledgeText = "收到";
     [ObservableProperty] private string _attachmentSummary = "";
     [ObservableProperty] private bool _isStatusVisible;

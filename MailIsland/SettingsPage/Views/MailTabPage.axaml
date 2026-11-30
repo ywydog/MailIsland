@@ -191,7 +191,7 @@
                             <TextBlock x:Name="DetailDate"
                                        FontSize="12"
                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                            <ContentControl x:Name="BodyHost" />
+                            <ContentControl Content="{Binding BodyContent}" />
 
                             <TextBlock x:Name="AttachmentHeader"
                                        Text="附件"

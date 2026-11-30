@@ -15,9 +15,11 @@ public partial class SentTabViewModel : ObservableObject
 {
     private readonly MailIslandConfigHandler _config;
     private readonly IMailClientService _mail;
-    private readonly Dictionary<string, byte[]?> _inlineImageCache = new(StringComparer.OrdinalIgnoreCase);
+    private readonly InlineImageCache _inlineImages;
 
     private CancellationTokenSource? _loadCts;
+    private CancellationTokenSource? _bodyCts;
+    private bool _bodiesFilled;
 
     [ObservableProperty] private MailAccountSettings? _selectedAccount;
     [ObservableProperty] private MailMessage? _selectedMessage;
@@ -31,6 +33,7 @@ public partial class SentTabViewModel : ObservableObject
     {
         _config = config;
         _mail = mail;
+        _inlineImages = new InlineImageCache(config, mail);
 
         Accounts = new ReadOnlyCollection<MailAccountSettings>(
             config.Data.Accounts.Where(a => a.Enabled).ToList());
@@ -53,7 +56,11 @@ public partial class SentTabViewModel : ObservableObject
         BodyContent = null;
         Attachments.Clear();
         Messages.Clear();
-        _inlineImageCache.Clear();
+        _inlineImages.Clear();
+        _bodyCts?.Cancel();
+        _bodyCts?.Dispose();
+        _bodyCts = null;
+        _bodiesFilled = false;
         HasSavedAttachment = false;
         LastSavedFilePath = null;
 
@@ -85,17 +92,21 @@ public partial class SentTabViewModel : ObservableObject
 
         var accountId = account.Id;
         IsLoading = true;
+        _bodiesFilled = false;
         Status = "正在加载已发送邮件…";
         try
         {
             var plainPassword = _config.Protector.Decrypt(account.EncryptedPassword);
-            var list = await _mail.FetchSentAsync(account, plainPassword, _config.Data.MailCountLimit, cts.Token);
+            var list = await _mail.FetchSentAsync(
+                account, plainPassword, _config.Data.MailCountLimit, cts.Token, includeBodies: false);
 
             if (cts.IsCancellationRequested || SelectedAccount?.Id != accountId) return;
 
             Messages.Clear();
             foreach (var message in list) Messages.Add(message);
             Status = list.Count == 0 ? "已发送文件夹为空。" : $"共 {list.Count} 封已发送邮件";
+
+            _ = LoadBodiesAsync(account, plainPassword, list, accountId, cts.Token);
         }
         catch (OperationCanceledException)
         {
@@ -115,7 +126,9 @@ public partial class SentTabViewModel : ObservableObject
     {
         BodyContent = null;
         Attachments.Clear();
-        _inlineImageCache.Clear();
+        _bodyCts?.Cancel();
+        _bodyCts?.Dispose();
+        _bodyCts = null;
         HasSavedAttachment = false;
         LastSavedFilePath = null;
         if (value == null) return;
@@ -125,9 +138,54 @@ public partial class SentTabViewModel : ObservableObject
             Attachments.Add(new AttachmentItemViewModel(attachment));
         }
 
-        var body = value.HasHtml ? value.HtmlBody : null;
+        RebuildBody(value);
+    }
+
+    private void RebuildBody(MailMessage mail)
+    {
+        _bodyCts?.Cancel();
+        _bodyCts?.Dispose();
+        _bodyCts = new CancellationTokenSource();
+
+        var body = mail.HasHtml ? mail.HtmlBody : null;
+        var fallback = mail.TextBody;
+        if (string.IsNullOrWhiteSpace(fallback) && !_bodiesFilled)
+        {
+            fallback = "正文加载中…";
+        }
+
         BodyContent = HtmlToAvaloniaRenderer.Build(
-            body, value.TextBody, _config.Data.LoadBodyImages, CreateInlineResolver(value));
+            body, fallback, _config.Data.LoadBodyImages, CreateInlineResolver(mail));
+    }
+
+    /// <summary>后台补齐正文，完成后刷新当前选中邮件。</summary>
+    private async Task LoadBodiesAsync(
+        MailAccountSettings account, string plainPassword, List<MailMessage> list,
+        string accountId, CancellationToken ct)
+    {
+        if (list.Count == 0) return;
+
+        try
+        {
+            await _mail.FillBodiesAsync(account, plainPassword, list, ct);
+            if (ct.IsCancellationRequested || SelectedAccount?.Id != accountId) return;
+
+            _bodiesFilled = true;
+            if (SelectedMessage is { } selected && list.Any(mail => mail.Uid == selected.Uid))
+            {
+                RebuildBody(selected);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            if (SelectedAccount?.Id == accountId)
+            {
+                Status = $"正文加载失败：{ex.Message}";
+            }
+        }
     }
 
     /// <summary>下载附件到桌面，过程中更新条目内的进度。</summary>
@@ -200,24 +258,10 @@ public partial class SentTabViewModel : ObservableObject
     {
         var normalized = MimeContentId.Normalize(contentId);
         if (!mail.InlineParts.TryGetValue(normalized, out var partSpecifier)) return null;
-        if (_inlineImageCache.TryGetValue(partSpecifier, out var cached)) return cached;
-
         if (SelectedAccount is not { } account) return null;
-        if (string.IsNullOrWhiteSpace(account.EncryptedPassword)) return null;
 
-        try
-        {
-            var plainPassword = _config.Protector.Decrypt(account.EncryptedPassword);
-            var bytes = await _mail.DownloadAttachmentAsync(
-                account, plainPassword, mail.Uid, partSpecifier, CancellationToken.None);
-
-            _inlineImageCache[partSpecifier] = bytes;
-            return bytes;
-        }
-        catch
-        {
-            return null;
-        }
+        var token = _bodyCts?.Token ?? CancellationToken.None;
+        return await _inlineImages.GetAsync(account, mail.Uid, partSpecifier, token).ConfigureAwait(false);
     }
 
     private InlineImageResolver? CreateInlineResolver(MailMessage mail) =>

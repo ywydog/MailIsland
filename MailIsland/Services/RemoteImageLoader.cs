@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Avalonia.Media.Imaging;
 
 namespace MailIsland.Services;
@@ -6,6 +7,9 @@ namespace MailIsland.Services;
 public static class RemoteImageLoader
 {
     private const long MaxBytes = 5 * 1024 * 1024;
+    private const int MaxCacheEntries = 64;
+
+    private static readonly ConcurrentDictionary<string, Task<byte[]?>> Cache = new();
 
     private static readonly HttpClient Client = new()
     {
@@ -19,6 +23,22 @@ public static class RemoteImageLoader
 
     /// <summary>下载并解码图片；超过大小限制或请求失败时返回 null。</summary>
     public static async Task<Bitmap?> LoadAsync(Uri uri)
+    {
+        var bytes = await LoadBytesAsync(uri).ConfigureAwait(false);
+        if (bytes is not { Length: > 0 }) return null;
+
+        using var stream = new MemoryStream(bytes);
+        return new Bitmap(stream);
+    }
+
+    /// <summary>下载图片字节并缓存，避免重复构建正文时反复请求同一张图。</summary>
+    public static Task<byte[]?> LoadBytesAsync(Uri uri)
+    {
+        if (Cache.Count > MaxCacheEntries) Cache.Clear();
+        return Cache.GetOrAdd(uri.AbsoluteUri, _ => DownloadAsync(uri));
+    }
+
+    private static async Task<byte[]?> DownloadAsync(Uri uri)
     {
         try
         {
@@ -40,8 +60,7 @@ public static class RemoteImageLoader
                 await buffer.WriteAsync(chunk.AsMemory(0, read)).ConfigureAwait(false);
             }
 
-            buffer.Position = 0;
-            return new Bitmap(buffer);
+            return buffer.ToArray();
         }
         catch
         {

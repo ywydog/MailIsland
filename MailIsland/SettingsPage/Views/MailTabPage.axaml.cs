@@ -85,7 +85,6 @@ public partial class MailTabPage : SettingsPageBase
             ? "时间：未知"
             : $"时间：{msg.Date.ToLocalTime():yyyy-MM-dd HH:mm}";
 
-        BodyHost.Content = _vm.BodyContent;
         AttachmentHeader.IsVisible = _vm.Attachments.Count > 0;
 
         DetailContent.IsVisible = true;
@@ -110,7 +109,6 @@ public partial class MailTabPage : SettingsPageBase
         DetailSubject.Text = "";
         DetailFrom.Text = "";
         DetailDate.Text = "";
-        BodyHost.Content = null;
         AttachmentHeader.IsVisible = false;
         DetailContent.IsVisible = false;
         DetailHint.IsVisible = true;
