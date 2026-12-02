@@ -15,6 +15,7 @@ public class SendMailActionSettingsControl : ActionSettingsControlBase<SendMailA
     private readonly TextBox _subjectBox;
     private readonly TextBox _bodyBox;
     private readonly CheckBox _saveSentCheck;
+    private readonly CheckBox _useCommandGroupsCheck;
     private readonly TextBlock _emptyHint;
 
     public SendMailActionSettingsControl()
@@ -55,6 +56,11 @@ public class SendMailActionSettingsControl : ActionSettingsControlBase<SendMailA
         _saveSentCheck = new CheckBox { Content = "发送后保存到“已发送”" };
         _saveSentCheck.IsCheckedChanged += (_, _) => Settings.SaveSentCopy = _saveSentCheck.IsChecked ?? true;
 
+        _useCommandGroupsCheck = new CheckBox { Content = "也发给指令里选的组" };
+        ToolTip.SetTip(_useCommandGroupsCheck, "只有从指令库触发时才会用到这里选的组。平时用自动化不会受影响。");
+        _useCommandGroupsCheck.IsCheckedChanged += (_, _) =>
+            Settings.UseCommandGroups = _useCommandGroupsCheck.IsChecked ?? true;
+
         _emptyHint = new TextBlock
         {
             Text = "当前没有可用账号，请先到“账号”页添加并填写授权码。",
@@ -76,6 +82,7 @@ public class SendMailActionSettingsControl : ActionSettingsControlBase<SendMailA
         panel.Children.Add(new TextBlock { Text = "正文", FontSize = 12 });
         panel.Children.Add(_bodyBox);
         panel.Children.Add(_saveSentCheck);
+        panel.Children.Add(_useCommandGroupsCheck);
         panel.Children.Add(new TextBlock
         {
             Text = "正文为纯文本，发送时会自动附加该账号的签名。",
@@ -94,6 +101,7 @@ public class SendMailActionSettingsControl : ActionSettingsControlBase<SendMailA
         _subjectBox.Text = Settings.Subject;
         _bodyBox.Text = Settings.Body;
         _saveSentCheck.IsChecked = Settings.SaveSentCopy;
+        _useCommandGroupsCheck.IsChecked = Settings.UseCommandGroups;
 
         var options = _accountCombo.Items.OfType<AccountOption>().ToList();
         _accountCombo.SelectedItem = options.FirstOrDefault(option => option.Id == Settings.AccountId)

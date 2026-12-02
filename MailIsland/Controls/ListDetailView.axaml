@@ -1,0 +1,36 @@
+<UserControl x:Class="MailIsland.Controls.ListDetailView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ci="http://classisland.tech/schemas/xaml/core"
+             xmlns:icons="clr-namespace:ClassIsland.Core.Icons;assembly=ClassIsland.Core"
+             xmlns:controls="clr-namespace:MailIsland.Controls">
+
+    <Grid x:Name="Root"
+          ColumnDefinitions="340,*"
+          SizeChanged="OnRootSizeChanged">
+        <ContentPresenter x:Name="LeftPresenter"
+                          Grid.Column="0"
+                          Margin="0,0,8,0"
+                          Content="{Binding LeftContent, RelativeSource={RelativeSource AncestorType=controls:ListDetailView}}" />
+
+        <Grid x:Name="RightHost"
+              Grid.Column="1"
+              RowDefinitions="Auto,*">
+            <DockPanel x:Name="TitleHost"
+                       Margin="0,0,0,4">
+                <Button x:Name="BackButton"
+                        IsVisible="False"
+                        Theme="{StaticResource TransparentButton}"
+                        ToolTip.Tip="返回"
+                        Click="OnBackClick">
+                    <ci:FluentIcon Glyph="{x:Static icons:FluentIcons.ChevronLeftRegular}"
+                                   FontSize="16" />
+                </Button>
+                <ContentPresenter Content="{Binding TitleElement, RelativeSource={RelativeSource AncestorType=controls:ListDetailView}}" />
+            </DockPanel>
+
+            <ContentPresenter Grid.Row="1"
+                              Content="{Binding RightContent, RelativeSource={RelativeSource AncestorType=controls:ListDetailView}}" />
+        </Grid>
+    </Grid>
+</UserControl>

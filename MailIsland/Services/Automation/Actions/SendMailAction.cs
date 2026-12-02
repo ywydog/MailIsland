@@ -5,6 +5,7 @@ using MailIsland.ConfigHandlers;
 using MailIsland.Logic.Config;
 using MailIsland.Logic.Mail;
 using MailIsland.Models.Automation;
+using MailIsland.Services.Commands;
 using MailIsland.Shared;
 using Microsoft.Extensions.Logging;
 using MimeKit;
@@ -31,17 +32,25 @@ public class SendMailAction(
             throw new InvalidOperationException("发送邮件：该账号尚未设置授权码。");
         }
 
-        var to = AddressListParser.Parse(Settings.To);
-        if (to.Addresses.Count == 0)
+        var recipients = CommandRecipientResolver.Resolve(Settings.To, Settings.UseCommandGroups);
+        if (recipients.InvalidManual.Count > 0)
         {
-            throw new InvalidOperationException("发送邮件：请填写至少一个有效的收件人。");
-        }
-        if (to.HasInvalid)
-        {
-            throw new InvalidOperationException($"发送邮件：收件人格式不正确：{string.Join("、", to.Invalid)}");
+            throw new InvalidOperationException(
+                $"发送邮件：收件人格式不正确：{string.Join("、", recipients.InvalidManual)}");
         }
 
-        var message = BuildMessage(account);
+        if (recipients.InvalidGroupMembers.Count > 0)
+        {
+            logger.LogWarning("发送邮件：通讯组里有 {Count} 个邮箱写错了，已经跳过",
+                recipients.InvalidGroupMembers.Count);
+        }
+
+        if (recipients.Addresses.Count == 0)
+        {
+            throw new InvalidOperationException("发送邮件：没有收件人。请填写收件人，或者选一个通讯组。");
+        }
+
+        var message = BuildMessage(account, recipients.Addresses);
         var plainPassword = config.Protector.Decrypt(account.EncryptedPassword);
 
         await smtp.SendAsync(account, plainPassword, message, InterruptCancellationToken);
@@ -78,12 +87,17 @@ public class SendMailAction(
         return accounts[0];
     }
 
-    private MimeMessage BuildMessage(MailAccountSettings account)
+    private MimeMessage BuildMessage(
+        MailAccountSettings account,
+        IReadOnlyList<AddressEntry> recipients)
     {
         var message = new MimeMessage();
         message.From.Add(new MailboxAddress(account.DisplayName, account.Email));
 
-        AddAddresses(message.To, Settings.To);
+        foreach (var entry in recipients)
+        {
+            message.To.Add(new MailboxAddress(entry.Name, entry.Address));
+        }
 
         message.Subject = Settings.Subject?.Trim() ?? "";
         message.Date = DateTimeOffset.Now;
@@ -98,13 +112,5 @@ public class SendMailAction(
 
         message.Body = new TextPart("plain") { Text = body };
         return message;
-    }
-
-    private static void AddAddresses(InternetAddressList target, string input)
-    {
-        foreach (var entry in AddressListParser.Parse(input).Addresses)
-        {
-            target.Add(new MailboxAddress(entry.Name, entry.Address));
-        }
     }
 }

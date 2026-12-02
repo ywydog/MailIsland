@@ -52,6 +52,8 @@ public sealed class MailIslandConfigData
     public bool QuietDuringClass { get; set; }
     /// <summary>消息窗口增强配置。</summary>
     public MessageWindowSettings MessageWindow { get; set; } = new();
+    /// <summary>通讯组：一组收件人，供指令库引用。</summary>
+    public List<ContactGroup> ContactGroups { get; set; } = new();
     /// <summary>旧版单时段开始时间，仅用于迁移。</summary>
     public string QuietHoursStart { get; set; } = "21:00";
     /// <summary>旧版单时段结束时间，仅用于迁移。</summary>

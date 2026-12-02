@@ -1,5 +1,3 @@
-using System.Text.RegularExpressions;
-
 namespace MailIsland.Logic.Mail;
 
 /// <summary>解析后的邮件地址。</summary>
@@ -16,10 +14,6 @@ public sealed class AddressParseResult
 /// <summary>收件人输入解析：支持逗号、分号、中文逗号分隔，以及「姓名 &lt;邮箱&gt;」形式。</summary>
 public static class AddressListParser
 {
-    private static readonly Regex EmailRegex = new(
-        @"^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$",
-        RegexOptions.Compiled);
-
     public static AddressParseResult Parse(string? input)
     {
         var result = new AddressParseResult();
@@ -41,7 +35,7 @@ public static class AddressListParser
                 address = token[(left + 1)..right].Trim();
             }
 
-            if (EmailRegex.IsMatch(address))
+            if (EmailAddressValidator.IsValid(address))
             {
                 result.Addresses.Add(new AddressEntry(name, address));
             }

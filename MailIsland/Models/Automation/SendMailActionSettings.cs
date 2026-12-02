@@ -10,4 +10,7 @@ public class SendMailActionSettings
     public string Body { get; set; } = "";
     /// <summary>发送后是否保存到“已发送”。</summary>
     public bool SaveSentCopy { get; set; } = true;
+
+    /// <summary>由指令库触发时，是否同时发送给指令选中的通讯组。</summary>
+    public bool UseCommandGroups { get; set; } = true;
 }

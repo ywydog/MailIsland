@@ -16,6 +16,7 @@ public class SendCameraActionSettingsControl : ActionSettingsControlBase<SendCam
     private readonly TextBox _toBox;
     private readonly TextBox _subjectBox;
     private readonly CheckBox _saveSentCheck;
+    private readonly CheckBox _useCommandGroupsCheck;
     private readonly TextBlock _accountHint;
     private readonly TextBlock _cameraHint;
 
@@ -63,6 +64,11 @@ public class SendCameraActionSettingsControl : ActionSettingsControlBase<SendCam
         _saveSentCheck = new CheckBox { Content = "发送后保存到“已发送”" };
         _saveSentCheck.IsCheckedChanged += (_, _) => Settings.SaveSentCopy = _saveSentCheck.IsChecked ?? true;
 
+        _useCommandGroupsCheck = new CheckBox { Content = "也发给指令里选的组" };
+        ToolTip.SetTip(_useCommandGroupsCheck, "只有从指令库触发时才会用到这里选的组。平时用自动化不会受影响。");
+        _useCommandGroupsCheck.IsCheckedChanged += (_, _) =>
+            Settings.UseCommandGroups = _useCommandGroupsCheck.IsChecked ?? true;
+
         _accountHint = new TextBlock
         {
             Text = "当前没有可用账号，请先到“账号”页添加并填写授权码。",
@@ -89,6 +95,7 @@ public class SendCameraActionSettingsControl : ActionSettingsControlBase<SendCam
         panel.Children.Add(Row("收件人", _toBox));
         panel.Children.Add(Row("主题", _subjectBox));
         panel.Children.Add(_saveSentCheck);
+        panel.Children.Add(_useCommandGroupsCheck);
         panel.Children.Add(new TextBlock
         {
             Text = "执行时抓取一帧摄像头画面，并以 JPEG 附件发送。",
@@ -106,6 +113,7 @@ public class SendCameraActionSettingsControl : ActionSettingsControlBase<SendCam
         _toBox.Text = Settings.To;
         _subjectBox.Text = Settings.Subject;
         _saveSentCheck.IsChecked = Settings.SaveSentCopy;
+        _useCommandGroupsCheck.IsChecked = Settings.UseCommandGroups;
 
         var options = _accountCombo.Items.OfType<AccountOption>().ToList();
         _accountCombo.SelectedItem = options.FirstOrDefault(option => option.Id == Settings.AccountId)

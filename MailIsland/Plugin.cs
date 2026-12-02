@@ -7,6 +7,7 @@ using ClassIsland.Core.Models.Automation;
 using ClassIsland.Shared;
 using MailIsland.ConfigHandlers;
 using MailIsland.Services;
+using MailIsland.Services.Commands;
 using MailIsland.Shared;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -27,6 +28,11 @@ public partial class Plugin : PluginBase
         var configHandler = new MailIslandConfigHandler(NullLogger<MailIslandConfigHandler>.Instance);
         services.AddSingleton(configHandler);
 
+        // 指令库单独存 commands.json，先加载再注册，页面和服务都能直接拿到。
+        var commandStore = new CommandLibraryStore(NullLogger<CommandLibraryStore>.Instance);
+        commandStore.Load();
+        services.AddSingleton(commandStore);
+
         // 基础服务
         services.AddSingleton<IMailClientService, MailClientService>();
         services.AddSingleton<ISmtpClientService, SmtpClientService>();
@@ -34,7 +40,6 @@ public partial class Plugin : PluginBase
         services.AddSingleton<MailNotificationProvider>();
         services.AddSingleton<MessageWindowService>();
         services.AddSingleton<MailPollingService>();
-        services.AddHostedService(sp => sp.GetRequiredService<MailPollingService>());
 
         // 注册提醒提供方（自动登记元数据并注册为托管服务）
         services.AddNotificationProvider<MailNotificationProvider>();
@@ -63,6 +68,11 @@ public partial class Plugin : PluginBase
         // 行动在“添加行动”菜单中归入分组，不单独平铺
         BuildActionMenuTree();
 
+        // 指令执行服务要先订阅新邮件事件，再启动邮件轮询。
+        services.AddSingleton<CommandRuleService>();
+        services.AddHostedService(sp => sp.GetRequiredService<CommandRuleService>());
+        services.AddHostedService(sp => sp.GetRequiredService<MailPollingService>());
+
         // 注册设置页分组（折叠下方设置页为一个“邮箱设置”分组）
         services.AddSettingsPageGroup(Shared.GlobalConstants.SettingsGroupId, FluentIcons.MailRegular, "邮箱设置");
 
@@ -71,6 +81,8 @@ public partial class Plugin : PluginBase
         services.AddSettingsPage<SettingsPage.Views.MailTabPage>();
         services.AddSettingsPage<SettingsPage.Views.SentTabPage>();
         services.AddSettingsPage<SettingsPage.Views.NotifyTabPage>();
+        services.AddSettingsPage<SettingsPage.Views.ContactGroupsSettingsPage>();
+        services.AddSettingsPage<SettingsPage.Views.CommandLibrarySettingsPage>();
         services.AddSettingsPage<SettingsPage.Views.TestTabPage>();
 
         // “消息窗口”页面与“消息提醒”“发件箱”同级，默认不注册，启用消息窗口后才出现
@@ -83,6 +95,7 @@ public partial class Plugin : PluginBase
         AppBase.Current.AppStopping += (_, _) =>
         {
             IAppHost.TryGetService<MessageWindowService>()?.Shutdown();
+            IAppHost.TryGetService<CommandLibraryStore>()?.SaveNow();
             IAppHost.GetService<MailIslandConfigHandler>()?.Save();
         };
     }

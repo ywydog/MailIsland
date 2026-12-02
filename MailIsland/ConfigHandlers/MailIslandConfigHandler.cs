@@ -96,6 +96,18 @@ public sealed class MailIslandConfigHandler
             rule.SubjectKeyword = Unprotect(rule.SubjectKeyword, ref _needsSave);
         }
 
+        data.ContactGroups ??= new List<ContactGroup>();
+        foreach (var group in data.ContactGroups)
+        {
+            group.Name = Unprotect(group.Name, ref _needsSave);
+            group.Members ??= new List<ContactGroupMember>();
+            foreach (var member in group.Members)
+            {
+                member.Name = Unprotect(member.Name, ref _needsSave);
+                member.Email = Unprotect(member.Email, ref _needsSave);
+            }
+        }
+
         MigrateQuietHours(data);
 
         if (_needsSave)
@@ -174,6 +186,17 @@ public sealed class MailIslandConfigHandler
             Keyword = Protect(r.Keyword),
             Scope = r.Scope,
             Enabled = r.Enabled,
+        }).ToList(),
+        ContactGroups = Data.ContactGroups.Select(g => new ContactGroup
+        {
+            Id = g.Id,
+            Name = Protect(g.Name),
+            Members = g.Members.Select(m => new ContactGroupMember
+            {
+                Id = m.Id,
+                Name = Protect(m.Name),
+                Email = Protect(m.Email),
+            }).ToList(),
         }).ToList(),
     };
 

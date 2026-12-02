@@ -6,6 +6,7 @@ using MailIsland.Logic.Config;
 using MailIsland.Logic.Mail;
 using MailIsland.Models.Automation;
 using MailIsland.Services.Capture;
+using MailIsland.Services.Commands;
 using MailIsland.Shared;
 using Microsoft.Extensions.Logging;
 using MimeKit;
@@ -32,20 +33,28 @@ public class SendCameraAction(
             throw new InvalidOperationException("摄像头画面发送：该账号尚未设置授权码。");
         }
 
-        var to = AddressListParser.Parse(Settings.To);
-        if (to.Addresses.Count == 0)
+        var recipients = CommandRecipientResolver.Resolve(Settings.To, Settings.UseCommandGroups);
+        if (recipients.InvalidManual.Count > 0)
         {
-            throw new InvalidOperationException("摄像头画面发送：请填写至少一个有效的收件人。");
+            throw new InvalidOperationException(
+                $"摄像头画面发送：收件人格式不正确：{string.Join("、", recipients.InvalidManual)}");
         }
-        if (to.HasInvalid)
+
+        if (recipients.InvalidGroupMembers.Count > 0)
         {
-            throw new InvalidOperationException($"摄像头画面发送：收件人格式不正确：{string.Join("、", to.Invalid)}");
+            logger.LogWarning("摄像头画面发送：通讯组里有 {Count} 个邮箱写错了，已经跳过",
+                recipients.InvalidGroupMembers.Count);
+        }
+
+        if (recipients.Addresses.Count == 0)
+        {
+            throw new InvalidOperationException("摄像头画面发送：没有收件人。请填写收件人，或者选一个通讯组。");
         }
 
         var photo = await CameraCapture.CapturePhotoAsync(Settings.CameraId, InterruptCancellationToken);
         using var imageStream = new MemoryStream(photo.Bytes);
 
-        var message = BuildMessage(account, photo, imageStream);
+        var message = BuildMessage(account, photo, imageStream, recipients.Addresses);
         var plainPassword = config.Protector.Decrypt(account.EncryptedPassword);
 
         await smtp.SendAsync(account, plainPassword, message, InterruptCancellationToken);
@@ -66,13 +75,17 @@ public class SendCameraAction(
             photo.Width, photo.Height, photo.Bytes.Length);
     }
 
-    private MimeMessage BuildMessage(MailAccountSettings account, CameraPhoto photo, Stream imageStream)
+    private MimeMessage BuildMessage(
+        MailAccountSettings account,
+        CameraPhoto photo,
+        Stream imageStream,
+        IReadOnlyList<AddressEntry> recipients)
     {
         var now = DateTime.Now;
         var message = new MimeMessage();
         message.From.Add(new MailboxAddress(account.DisplayName, account.Email));
 
-        foreach (var entry in AddressListParser.Parse(Settings.To).Addresses)
+        foreach (var entry in recipients)
         {
             message.To.Add(new MailboxAddress(entry.Name, entry.Address));
         }

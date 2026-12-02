@@ -32,4 +32,10 @@ public static class GlobalConstants
 
     /// <summary>“消息窗口”独立设置页 ID。</summary>
     public const string MessageWindowSettingsPageId = "mailisland.settings.messagewindow";
+
+    /// <summary>“通讯组”设置页 ID。</summary>
+    public const string ContactGroupsSettingsPageId = "mailisland.settings.contactgroups";
+
+    /// <summary>“指令库”设置页 ID。</summary>
+    public const string CommandLibrarySettingsPageId = "mailisland.settings.commands";
 }
