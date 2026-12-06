@@ -35,7 +35,8 @@ public partial class NotifyTabPage : SettingsPageBase
         AddKeywordButton.Click += OnAddKeywordClick;
         AddQuietHoursButton.Click += OnAddQuietHoursClick;
         OpenMessageWindowSettingsButton.IsVisible = _vm.MessageWindowEnabled;
-        StatusText.Text = "修改关键词后会即时保存。";
+        StatusText.Text = "修改后自动保存。";
+        Loaded += (_, _) => _vm.ReloadNotifyGroups();
     }
 
     private async void OnMessageWindowToggleClick(object? sender, RoutedEventArgs e)

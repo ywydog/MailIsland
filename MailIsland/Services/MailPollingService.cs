@@ -3,6 +3,7 @@ using ClassIsland.Core.Abstractions.Services;
 using ClassIsland.Shared.Enums;
 using MailIsland.ConfigHandlers;
 using MailIsland.Logic.Config;
+using MailIsland.Logic.Contacts;
 using MailIsland.Logic.Keyword;
 using MailIsland.Logic.Mail;
 using MailIsland.Models;
@@ -237,16 +238,28 @@ public sealed class MailPollingService : BackgroundService
             }
         }
 
+        var groupFilterActive = _config.Data.NotifyGroupFilterEnabled &&
+                                _config.Data.NotifyContactGroupIds.Count > 0;
+        var notifyGroupEmails = groupFilterActive
+            ? BuildNotifyGroupEmailSet()
+            : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
         var matched = new List<(MailMessage Mail, string? Keyword)>();
         foreach (var mail in mails)
         {
+            if (groupFilterActive &&
+                !notifyGroupEmails.Contains((mail.SenderEmail ?? "").Trim()))
+            {
+                continue;
+            }
+
             var (hit, keyword) = MatchKeyword(mail);
             if (hit) matched.Add((mail, keyword));
         }
 
         if (matched.Count == 0)
         {
-            _logger.LogDebug("跳过新邮件提醒：未命中任何关键词规则");
+            _logger.LogDebug("跳过新邮件提醒：未命中通讯组或关键词条件");
             return;
         }
 
@@ -263,6 +276,27 @@ public sealed class MailPollingService : BackgroundService
         {
             _notifier.Notify(mail, account, _config.Data, !string.IsNullOrEmpty(keyword), keyword);
         }
+    }
+
+    /// <summary>把“通讯组提醒”里选中的组成员展开成发件人邮箱集合。</summary>
+    private HashSet<string> BuildNotifyGroupEmailSet()
+    {
+        var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (!_config.Data.NotifyGroupFilterEnabled ||
+            _config.Data.NotifyContactGroupIds.Count == 0)
+        {
+            return result;
+        }
+
+        var resolved = ContactGroupResolver.Resolve(
+            _config.Data.NotifyContactGroupIds,
+            _config.Data.ContactGroups);
+        foreach (var member in resolved.Members)
+        {
+            result.Add(member.Email);
+        }
+
+        return result;
     }
 
     private (bool Hit, string? Keyword) MatchKeyword(MailMessage mail)

@@ -21,7 +21,7 @@ public partial class ContactGroupSettingsViewModel : ObservableObject
     private bool _isDetailOpen;
 
     [ObservableProperty]
-    private string _status = "改完会自动保存。";
+    private string _status = "修改后自动保存。";
 
     public ContactGroupSettingsViewModel(
         MailIslandConfigHandler config,
@@ -54,18 +54,27 @@ public partial class ContactGroupSettingsViewModel : ObservableObject
     {
         var index = Groups.IndexOf(group);
         Groups.Remove(group);
+        _config.Data.NotifyContactGroupIds.Remove(group.Id);
         SelectedGroup = Groups.ElementAtOrDefault(index) ?? Groups.LastOrDefault();
         IsDetailOpen = SelectedGroup is not null;
         SaveNow();
     }
 
-    public List<string> GetReferencingCommands(string groupId)
+    public List<string> GetGroupReferences(string groupId)
     {
         _commandStore.Load();
-        return _commandStore.Commands
+        var references = _commandStore.Commands
             .Where(command => command.GroupIds.Contains(groupId))
-            .Select(command => string.IsNullOrWhiteSpace(command.Name) ? "未命名指令" : command.Name)
+            .Select(command => $"指令库：{(!string.IsNullOrWhiteSpace(command.Name) ? command.Name : "未命名指令")}")
             .ToList();
+
+        if (_config.Data.NotifyGroupFilterEnabled &&
+            _config.Data.NotifyContactGroupIds.Contains(groupId))
+        {
+            references.Add("消息提醒：通讯组提醒");
+        }
+
+        return references;
     }
 
     public void AddMember()
@@ -109,7 +118,7 @@ public partial class ContactGroupSettingsViewModel : ObservableObject
     public void Save()
     {
         _config.Data.ContactGroups = Groups.Select(group => group.ToModel()).ToList();
-        Status = _config.Save() ? "已经保存好了。" : "保存失败，请检查磁盘空间。";
+        Status = _config.Save() ? "已保存。" : "保存失败，请检查磁盘空间。";
     }
 
     public void SaveNow()
@@ -224,7 +233,7 @@ public partial class ContactMemberViewModel : ObservableObject
     public bool HasEmailError =>
         !string.IsNullOrWhiteSpace(Email) && !EmailAddressValidator.IsValid(Email);
 
-    public string EmailError => HasEmailError ? "这个邮箱格式不对，请检查一下。" : "";
+    public string EmailError => HasEmailError ? "邮箱格式不正确。" : "";
 
     partial void OnNameChanged(string value) => _changed();
 

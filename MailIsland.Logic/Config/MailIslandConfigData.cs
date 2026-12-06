@@ -25,6 +25,10 @@ public sealed class MailIslandConfigData
     public int PollIntervalMinutes { get; set; } = 5;
     public int MailCountLimit { get; set; } = 50;
     public bool NotifyEnabled { get; set; } = true;
+    /// <summary>是否只提醒指定通讯组成员发来的邮件。</summary>
+    public bool NotifyGroupFilterEnabled { get; set; }
+    /// <summary>提醒时使用的通讯组 Id。</summary>
+    public List<string> NotifyContactGroupIds { get; set; } = new();
     public List<KeywordRule> KeywordRules { get; set; } = new();
     /// <summary>提醒正文层显示内容：发件人还是邮件正文。</summary>
     public OverlayContentKind OverlayContentKind { get; set; } = OverlayContentKind.Sender;

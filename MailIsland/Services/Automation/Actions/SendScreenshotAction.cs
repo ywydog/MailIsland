@@ -44,13 +44,13 @@ public class SendScreenshotAction(
 
         if (recipients.InvalidGroupMembers.Count > 0)
         {
-            logger.LogWarning("屏幕截图发送：通讯组里有 {Count} 个邮箱写错了，已经跳过",
+            logger.LogWarning("屏幕截图发送：通讯组中有 {Count} 个邮箱格式不正确，已跳过。",
                 recipients.InvalidGroupMembers.Count);
         }
 
         if (recipients.Addresses.Count == 0)
         {
-            throw new InvalidOperationException("屏幕截图发送：没有收件人。请填写收件人，或者选一个通讯组。");
+            throw new InvalidOperationException("屏幕截图发送：缺少收件人，请填写收件人或选择通讯组。");
         }
 
         using var bitmap = ScreenCapture.Capture();

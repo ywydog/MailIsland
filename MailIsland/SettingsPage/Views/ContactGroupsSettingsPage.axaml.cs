@@ -58,13 +58,13 @@ public partial class ContactGroupsSettingsPage : SettingsPageBase
             return;
         }
 
-        var referencedBy = ViewModel.GetReferencingCommands(group.Id);
+        var referencedBy = ViewModel.GetGroupReferences(group.Id);
         if (referencedBy.Count > 0)
         {
             await new FAContentDialog
             {
-                Title = "还不能删除",
-                Content = $"这个通讯组正在被下面这些指令使用：\n\n{string.Join("\n", referencedBy)}\n\n请先到指令库里取消勾选，再来删除。",
+                Title = "无法删除",
+                Content = $"该通讯组正被以下项目引用：\n\n{string.Join("\n", referencedBy)}\n\n请先在指令库或消息提醒页取消引用后再删除。",
                 CloseButtonText = "知道了",
                 DefaultButton = FAContentDialogButton.Close
             }.ShowAsync(topLevel);
@@ -74,7 +74,7 @@ public partial class ContactGroupsSettingsPage : SettingsPageBase
         var result = await new FAContentDialog
         {
             Title = "删除通讯组",
-            Content = $"确定要删除“{group.Name}”吗？删除后不能恢复。",
+            Content = $"确定删除“{group.Name}”吗？此操作不可撤销。",
             PrimaryButtonText = "删除",
             CloseButtonText = "取消",
             DefaultButton = FAContentDialogButton.Close

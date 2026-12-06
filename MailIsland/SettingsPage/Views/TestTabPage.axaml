@@ -40,6 +40,28 @@
                                                  Click="OnTestSyncClick" />
             </controls:FASettingsExpander>
 
+            <controls:FASettingsExpander Header="通讯组与指令库"
+                                         Description="检查通讯组、指令匹配与通讯组提醒状态">
+                <controls:FASettingsExpanderItem Content="查看通讯组状态"
+                                                 IsClickEnabled="True"
+                                                 Click="OnCheckGroupsClick" />
+                <controls:FASettingsExpanderItem Content="查看指令库状态"
+                                                 IsClickEnabled="True"
+                                                 Click="OnCheckCommandsClick" />
+                <controls:FASettingsExpanderItem Content="查看通讯组提醒状态"
+                                                 IsClickEnabled="True"
+                                                 Click="OnCheckNotifyGroupsClick" />
+                <controls:FASettingsExpanderItem Content="打开插件配置文件夹"
+                                                 IsClickEnabled="True"
+                                                 Click="OnOpenConfigFolderClick" />
+                <controls:FASettingsExpanderItem Content="检查邮件主题会命中哪些指令…"
+                                                 IsClickEnabled="True"
+                                                 Click="OnCheckCommandMatchClick" />
+                <controls:FASettingsExpanderItem Content="执行一条指令（测试）…"
+                                                 IsClickEnabled="True"
+                                                 Click="OnRunTestCommandClick" />
+            </controls:FASettingsExpander>
+
             <TextBlock x:Name="StatusText"
                        FontSize="12"
                        TextWrapping="Wrap"

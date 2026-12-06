@@ -44,7 +44,7 @@
                                     <TextBlock Text="{Binding Name}"
                                                FontWeight="Medium"
                                                TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Text="{Binding MemberCount, StringFormat={}{0} 人}"
+                                    <TextBlock Text="{Binding MemberCount, StringFormat={}{0} 位收件人}"
                                                FontSize="11"
                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                 </StackPanel>
@@ -72,7 +72,7 @@
                 <Button Grid.Column="1"
                         x:Name="DeleteGroupButton"
                         Theme="{StaticResource TransparentButton}"
-                        ToolTip.Tip="删除这个通讯组">
+                        ToolTip.Tip="删除通讯组">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <ci:FluentIcon Glyph="{x:Static icons:FluentIcons.DeleteRegular}"
                                        FontSize="14"
@@ -89,7 +89,7 @@
                 <ScrollViewer IsVisible="{Binding SelectedGroup, Converter={x:Static ObjectConverters.IsNotNull}}">
                     <StackPanel Spacing="12" Margin="0,0,8,0">
                         <StackPanel Spacing="6">
-                            <TextBlock Text="组名"
+                            <TextBlock Text="通讯组名称"
                                        FontWeight="SemiBold" />
                             <TextBox x:Name="GroupNameBox"
                                      Text="{Binding SelectedGroup.Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -106,7 +106,7 @@
                                     Theme="{StaticResource TransparentButton}">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <ci:FluentIcon Glyph="{x:Static icons:FluentIcons.PersonAddRegular}" FontSize="14" />
-                                    <TextBlock Text="加一个收件人" />
+                                    <TextBlock Text="添加收件人" />
                                 </StackPanel>
                             </Button>
                         </Grid>
@@ -122,7 +122,7 @@
                                             <Grid ColumnDefinitions="*,*,Auto">
                                                 <TextBox Grid.Column="0"
                                                          Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                         PlaceholderText="名字（可以不填）" />
+                                                         PlaceholderText="姓名（可选）" />
                                                 <TextBox Grid.Column="1"
                                                          Margin="8,0,0,0"
                                                          Text="{Binding Email, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -130,7 +130,7 @@
                                                 <Button Grid.Column="2"
                                                         Margin="8,0,0,0"
                                                         Theme="{StaticResource TransparentButton}"
-                                                        ToolTip.Tip="删除这个人"
+                                                        ToolTip.Tip="删除该收件人"
                                                         Click="OnRemoveMemberClick">
                                                     <ci:FluentIcon Glyph="{x:Static icons:FluentIcons.DeleteRegular}"
                                                                    FontSize="14" />
@@ -146,7 +146,7 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
 
-                        <TextBlock Text="名字可以不填，邮箱要写对。改完会自动保存。"
+                        <TextBlock Text="姓名可选，邮箱需填写正确。修改后自动保存。"
                                    FontSize="12"
                                    TextWrapping="Wrap"
                                    Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
@@ -161,7 +161,7 @@
                                    FontSize="48"
                                    Foreground="{DynamicResource TextFillColorTertiaryBrush}"
                                    HorizontalAlignment="Center" />
-                    <TextBlock Text="在左边选一个通讯组，或者新建一个。"
+                    <TextBlock Text="请选择或新建一个通讯组。"
                                HorizontalAlignment="Center"
                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                 </StackPanel>

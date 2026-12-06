@@ -33,7 +33,6 @@ public partial class CommandLibrarySettingsPage : SettingsPageBase
 
         AddCommandButton.Click += (_, _) => ViewModel.AddCommand();
         DeleteCommandButton.Click += OnDeleteCommandClick;
-        EditActionsButton.Click += OnEditActionsClick;
         SelectAllGroupsButton.Click += (_, _) => ViewModel.SetAllGroupsSelected(true);
         ClearGroupsButton.Click += (_, _) => ViewModel.SetAllGroupsSelected(false);
         CommandNameBox.LostFocus += (_, _) => ViewModel.NormalizeSelectedName();
@@ -45,6 +44,7 @@ public partial class CommandLibrarySettingsPage : SettingsPageBase
             }
         };
         Loaded += (_, _) => ViewModel.ReloadGroups();
+        LostFocus += (_, _) => ViewModel.SaveSoon();
     }
 
     public CommandLibrarySettingsViewModel ViewModel { get; }
@@ -76,11 +76,6 @@ public partial class CommandLibrarySettingsPage : SettingsPageBase
         {
             ViewModel.DeleteCommand(command);
         }
-    }
-
-    private async void OnEditActionsClick(object? sender, RoutedEventArgs e)
-    {
-        await ViewModel.EditActionsAsync(TopLevel.GetTopLevel(this));
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)

@@ -139,7 +139,7 @@
             </controls:FASettingsExpander>
 
             <controls:FASettingsExpander Header="关键词提醒"
-                                       Description="新邮件在发件人/主题/正文命中关键词时提醒；未配置则默认全量提醒">
+                                       Description="新邮件在发件人/主题/正文命中关键词时提醒；未配置关键词时不按关键词筛选">
                 <controls:FASettingsExpander.Footer>
                     <Button x:Name="AddKeywordButton" Content="添加关键词" Classes="accent" />
                 </controls:FASettingsExpander.Footer>
@@ -169,6 +169,48 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+
+            <controls:FASettingsExpander Header="通讯组提醒"
+                                       Description="按发件人邮箱匹配通讯组成员，仅提醒命中的新邮件">
+                <StackPanel Spacing="10">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="启用通讯组提醒" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        <ToggleSwitch IsChecked="{Binding NotifyGroupFilterEnabled, Mode=TwoWay}" />
+                    </StackPanel>
+
+                    <TextBlock Text="{Binding NotifyGroupHint}"
+                               TextWrapping="Wrap"
+                               FontSize="12"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+
+                    <Border Background="{DynamicResource LayerFillColorDefaultBrush}"
+                            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="6"
+                            Padding="8"
+                            MaxHeight="190">
+                        <ScrollViewer>
+                            <ItemsControl ItemsSource="{Binding NotifyGroupOptions}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                                  Content="{Binding DisplayText}"
+                                                  Margin="0,1" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Border>
+
+                    <TextBlock Text="{Binding NotifyGroupSummary}"
+                               FontSize="12"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <TextBlock Text="暂无通讯组，请先在“通讯组”页创建。"
+                               FontSize="12"
+                               Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                </StackPanel>
+            </controls:FASettingsExpander>
 
             <controls:FASettingsExpander Header="提醒增强"
                                        Description="启用插件自绘的消息窗口后，新邮件提醒不再经过 ClassIsland 提醒渠道。">

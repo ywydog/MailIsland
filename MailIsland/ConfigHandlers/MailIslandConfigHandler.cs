@@ -108,6 +108,18 @@ public sealed class MailIslandConfigHandler
             }
         }
 
+        data.NotifyContactGroupIds ??= new List<string>();
+        var validGroupIds = data.ContactGroups.Select(group => group.Id).ToHashSet(StringComparer.Ordinal);
+        var beforeGroupIdCount = data.NotifyContactGroupIds.Count;
+        data.NotifyContactGroupIds = data.NotifyContactGroupIds
+            .Where(validGroupIds.Contains)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+        if (data.NotifyContactGroupIds.Count != beforeGroupIdCount)
+        {
+            _needsSave = true;
+        }
+
         MigrateQuietHours(data);
 
         if (_needsSave)
@@ -142,6 +154,8 @@ public sealed class MailIslandConfigHandler
         PollIntervalMinutes = Data.PollIntervalMinutes,
         MailCountLimit = Data.MailCountLimit,
         NotifyEnabled = Data.NotifyEnabled,
+        NotifyGroupFilterEnabled = Data.NotifyGroupFilterEnabled,
+        NotifyContactGroupIds = Data.NotifyContactGroupIds.ToList(),
         OverlayContentKind = Data.OverlayContentKind,
         MaskContentKind = Data.MaskContentKind,
         DisplayMode = Data.DisplayMode,

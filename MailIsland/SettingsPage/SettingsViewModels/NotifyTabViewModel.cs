@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using MailIsland.ConfigHandlers;
 using MailIsland.Logic.Config;
+using MailIsland.Logic.Contacts;
 using MailIsland.Logic.Shared;
 
 namespace MailIsland.SettingsPage.SettingsViewModels;
@@ -12,6 +13,7 @@ public partial class NotifyTabViewModel : ObservableObject
     private readonly MailIslandConfigHandler _config;
 
     [ObservableProperty] private bool _notifyEnabled;
+    [ObservableProperty] private bool _notifyGroupFilterEnabled;
     [ObservableProperty] private int _pollIntervalMinutes;
     [ObservableProperty] private int _mailCountLimit;
     [ObservableProperty] private OverlayContentKind _overlayContentKind;
@@ -33,6 +35,7 @@ public partial class NotifyTabViewModel : ObservableObject
             config.Data.QuietHoursPeriods.Select(p => new QuietHoursPeriodViewModel(p, SaveQuietHours)));
 
         _notifyEnabled = config.Data.NotifyEnabled;
+        _notifyGroupFilterEnabled = config.Data.NotifyGroupFilterEnabled;
         _pollIntervalMinutes = config.Data.PollIntervalMinutes;
         _mailCountLimit = config.Data.MailCountLimit;
         _overlayContentKind = config.Data.OverlayContentKind;
@@ -44,9 +47,43 @@ public partial class NotifyTabViewModel : ObservableObject
         _notifySummaryMode = config.Data.NotifySummaryMode;
         _quietHoursEnabled = config.Data.QuietHoursEnabled;
         _quietDuringClass = config.Data.QuietDuringClass;
+
+        ReloadNotifyGroups();
     }
 
     public ObservableCollection<KeywordRule> Keywords { get; }
+
+    public ObservableCollection<NotifyGroupOptionViewModel> NotifyGroupOptions { get; } = new();
+
+    public int SelectedNotifyGroupCount => _config.Data.NotifyContactGroupIds.Count;
+
+    public int SelectedNotifyRecipientCount =>
+        ContactGroupResolver.Resolve(
+            _config.Data.NotifyContactGroupIds,
+            _config.Data.ContactGroups).Members.Count;
+
+    public string NotifyGroupSummary =>
+        $"已选 {SelectedNotifyGroupCount} 个通讯组，共 {SelectedNotifyRecipientCount} 位收件人。";
+
+    public string NotifyGroupHint
+    {
+        get
+        {
+            if (!NotifyGroupFilterEnabled)
+            {
+                return "关闭时，通讯组过滤不生效，新邮件仍按关键词规则提醒。";
+            }
+
+            if (SelectedNotifyGroupCount == 0)
+            {
+                return "请至少选择一个通讯组；未选择时不会启用过滤。";
+            }
+
+            return SelectedNotifyRecipientCount == 0
+                ? "所选通讯组中没有可用的邮箱，将不会提醒。"
+                : "仅提醒这些通讯组成员发来的新邮件；关键词规则仍会继续筛选。";
+        }
+    }
 
     public ObservableCollection<QuietHoursPeriodViewModel> QuietHoursPeriods { get; }
 
@@ -160,6 +197,67 @@ public partial class NotifyTabViewModel : ObservableObject
         _config.Save();
     }
 
+    partial void OnNotifyGroupFilterEnabledChanged(bool value)
+    {
+        _config.Data.NotifyGroupFilterEnabled = value;
+        _config.Save();
+        RaiseNotifyGroupSummaryChanged();
+    }
+
+    /// <summary>重新读取通讯组；从通讯组页回来后也能看到最新的组。</summary>
+    public void ReloadNotifyGroups()
+    {
+        var validIds = _config.Data.ContactGroups
+            .Select(group => group.Id)
+            .ToHashSet(StringComparer.Ordinal);
+        var beforeCount = _config.Data.NotifyContactGroupIds.Count;
+        _config.Data.NotifyContactGroupIds = _config.Data.NotifyContactGroupIds
+            .Where(validIds.Contains)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+        if (_config.Data.NotifyContactGroupIds.Count != beforeCount)
+        {
+            _config.Save();
+        }
+
+        NotifyGroupOptions.Clear();
+        foreach (var group in _config.Data.ContactGroups)
+        {
+            NotifyGroupOptions.Add(new NotifyGroupOptionViewModel(
+                group,
+                _config.Data.NotifyContactGroupIds.Contains(group.Id),
+                OnNotifyGroupSelectionChanged));
+        }
+
+        RaiseNotifyGroupSummaryChanged();
+    }
+
+    private void OnNotifyGroupSelectionChanged(string groupId, bool selected)
+    {
+        if (selected)
+        {
+            if (!_config.Data.NotifyContactGroupIds.Contains(groupId))
+            {
+                _config.Data.NotifyContactGroupIds.Add(groupId);
+            }
+        }
+        else
+        {
+            _config.Data.NotifyContactGroupIds.Remove(groupId);
+        }
+
+        _config.Save();
+        RaiseNotifyGroupSummaryChanged();
+    }
+
+    private void RaiseNotifyGroupSummaryChanged()
+    {
+        OnPropertyChanged(nameof(SelectedNotifyGroupCount));
+        OnPropertyChanged(nameof(SelectedNotifyRecipientCount));
+        OnPropertyChanged(nameof(NotifyGroupSummary));
+        OnPropertyChanged(nameof(NotifyGroupHint));
+    }
+
     /// <summary>添加一个免打扰时段。</summary>
     public void AddQuietHoursPeriod()
     {
@@ -206,6 +304,47 @@ public partial class NotifyTabViewModel : ObservableObject
     {
         _config.Data.KeywordRules = Keywords.ToList();
         _config.Save();
+    }
+}
+
+/// <summary>消息提醒页里的一个通讯组选项。</summary>
+public sealed class NotifyGroupOptionViewModel : ObservableObject
+{
+    private readonly Action<string, bool> _changed;
+    private bool _isSelected;
+
+    public NotifyGroupOptionViewModel(
+        ContactGroup group,
+        bool isSelected,
+        Action<string, bool> changed)
+    {
+        Id = group.Id;
+        Name = group.Name;
+        MemberCount = group.Members.Count;
+        _isSelected = isSelected;
+        _changed = changed;
+    }
+
+    public string Id { get; }
+
+    public string Name { get; }
+
+    public int MemberCount { get; }
+
+    public string DisplayText => $"{Name}（{MemberCount} 位收件人）";
+
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set
+        {
+            if (!SetProperty(ref _isSelected, value))
+            {
+                return;
+            }
+
+            _changed(Id, value);
+        }
     }
 }
 

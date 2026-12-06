@@ -56,8 +56,8 @@ public class SendMailActionSettingsControl : ActionSettingsControlBase<SendMailA
         _saveSentCheck = new CheckBox { Content = "发送后保存到“已发送”" };
         _saveSentCheck.IsCheckedChanged += (_, _) => Settings.SaveSentCopy = _saveSentCheck.IsChecked ?? true;
 
-        _useCommandGroupsCheck = new CheckBox { Content = "也发给指令里选的组" };
-        ToolTip.SetTip(_useCommandGroupsCheck, "只有从指令库触发时才会用到这里选的组。平时用自动化不会受影响。");
+        _useCommandGroupsCheck = new CheckBox { Content = "同时发送给指令所选通讯组" };
+        ToolTip.SetTip(_useCommandGroupsCheck, "仅在指令库触发时生效；普通自动化不受影响。");
         _useCommandGroupsCheck.IsCheckedChanged += (_, _) =>
             Settings.UseCommandGroups = _useCommandGroupsCheck.IsChecked ?? true;
 

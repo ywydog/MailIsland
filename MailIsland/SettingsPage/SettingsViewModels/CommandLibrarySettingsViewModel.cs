@@ -1,10 +1,7 @@
 using System.Collections.ObjectModel;
-using Avalonia.Controls;
 using ClassIsland.Core.Abstractions.Services;
-using ClassIsland.Core.Controls.Automation;
-using ClassIsland.Shared.Helpers;
+using ClassIsland.Shared.Models.Automation;
 using CommunityToolkit.Mvvm.ComponentModel;
-using FluentAvalonia.UI.Controls;
 using MailIsland.ConfigHandlers;
 using MailIsland.Logic.Config;
 using MailIsland.Logic.Contacts;
@@ -19,6 +16,7 @@ public partial class CommandLibrarySettingsViewModel : ObservableObject
     private readonly MailIslandConfigHandler _config;
     private readonly CommandLibraryStore _commandStore;
     private readonly IActionService _actionService;
+    private readonly ActionSet _emptyActions = new();
 
     [ObservableProperty]
     private CommandRule? _selectedCommand;
@@ -33,7 +31,7 @@ public partial class CommandLibrarySettingsViewModel : ObservableObject
     private string _groupSearchText = "";
 
     [ObservableProperty]
-    private string _status = "改完会自动保存。";
+    private string _status = "修改后自动保存。";
 
     public CommandLibrarySettingsViewModel(
         MailIslandConfigHandler config,
@@ -51,6 +49,9 @@ public partial class CommandLibrarySettingsViewModel : ObservableObject
 
     public ObservableCollection<CommandRule> Commands => _commandStore.Commands;
 
+    /// <summary>行动编辑区绑定的行动组；未选中指令时使用空行动组，避免控件收到空值。</summary>
+    public ActionSet SelectedActions => SelectedCommand?.Actions ?? _emptyActions;
+
     public ObservableCollection<ContactGroupOptionViewModel> GroupOptions { get; } = new();
 
     public ObservableCollection<ContactGroupOptionViewModel> VisibleGroupOptions { get; } = new();
@@ -67,24 +68,26 @@ public partial class CommandLibrarySettingsViewModel : ObservableObject
     }
 
     public string SummaryText =>
-        $"已经选了 {SelectedGroupCount} 个组，一共 {SelectedRecipientCount} 个收件人。";
+        $"已选 {SelectedGroupCount} 个通讯组，共 {SelectedRecipientCount} 位收件人。";
 
     partial void OnSelectedCommandChanged(CommandRule? value)
     {
         IsDetailOpen = value is not null;
+        OnPropertyChanged(nameof(SelectedActions));
         foreach (var option in GroupOptions)
         {
             option.RefreshSelection();
         }
 
         RaiseSummaryChanged();
+        _commandStore.SaveDebounced();
     }
 
     partial void OnIsLibraryEnabledChanged(bool value)
     {
         _commandStore.Data.Enabled = value;
         _commandStore.SaveDebounced();
-        Status = value ? "指令库已开启。" : "指令库已暂停。";
+        Status = value ? "指令库已启用。" : "指令库已停用。";
 
         if (!value)
         {
@@ -132,7 +135,7 @@ public partial class CommandLibrarySettingsViewModel : ObservableObject
         SelectedCommand = command;
         IsDetailOpen = true;
         _commandStore.SaveDebounced();
-        Status = "已经新建了一条指令。填好内容后，把左边列表里的开关打开。";
+        Status = "已新建指令。配置完成后，在左侧列表中启用。";
     }
 
     public void DeleteCommand(CommandRule command)
@@ -185,39 +188,8 @@ public partial class CommandLibrarySettingsViewModel : ObservableObject
         RaiseSummaryChanged();
     }
 
-    public async Task EditActionsAsync(TopLevel? topLevel)
-    {
-        if (SelectedCommand is null || topLevel is null)
-        {
-            return;
-        }
-
-        var workingActions = ConfigureFileHelper.CopyObject(SelectedCommand.Actions);
-        var actionControl = new ActionControl { ActionSet = workingActions };
-        var dialog = new FAContentDialog
-        {
-            Title = "设置要做的事",
-            Content = new ScrollViewer
-            {
-                Content = actionControl,
-                MaxHeight = 520,
-                MinWidth = 520
-            },
-            PrimaryButtonText = "保存",
-            CloseButtonText = "取消",
-            DefaultButton = FAContentDialogButton.Primary
-        };
-
-        var result = await dialog.ShowAsync(topLevel);
-        if (result != FAContentDialogResult.Primary)
-        {
-            return;
-        }
-
-        SelectedCommand.Actions = workingActions;
-        _commandStore.SaveNow();
-        Status = "要做的事已经保存好了。";
-    }
+    /// <summary>稍后保存；用于行动设置等没有变更事件的编辑。</summary>
+    public void SaveSoon() => _commandStore.SaveDebounced();
 
     public void Flush() => _commandStore.SaveNow();
 
@@ -307,7 +279,7 @@ public sealed class ContactGroupOptionViewModel : ObservableObject
 
     public int MemberCount { get; }
 
-    public string DisplayText => $"{Name}（{MemberCount} 人）";
+    public string DisplayText => $"{Name}（{MemberCount} 位收件人）";
 
     public bool IsSelected
     {
