@@ -33,6 +33,13 @@
                                                  Click="OnTestNotificationClick" />
             </controls:FASettingsExpander>
 
+            <controls:FASettingsExpander Header="接收验证"
+                                         Description="填入模拟邮件，可只做检查，也可作为新邮件在本地投递（离线可用）">
+                <controls:FASettingsExpanderItem Content="填写模拟邮件并验证…"
+                                                 IsClickEnabled="True"
+                                                 Click="OnSimulateReceiveClick" />
+            </controls:FASettingsExpander>
+
             <controls:FASettingsExpander Header="同步测试"
                                          Description="立即执行一次收件同步">
                 <controls:FASettingsExpanderItem Content="立即同步"

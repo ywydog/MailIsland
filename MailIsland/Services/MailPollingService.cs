@@ -214,6 +214,39 @@ public sealed class MailPollingService : BackgroundService
         }
     }
 
+    /// <summary>
+    /// 把一封本地模拟邮件送入收信链路：触发新邮件自动化，并按当前提醒设置推送提醒。
+    /// 不访问邮箱服务器，可在离线环境使用。
+    /// </summary>
+    public void SimulateIncomingMail(MailMessage mail, MailAccountSettings? account)
+    {
+        RunOnUiThread(() =>
+        {
+            try
+            {
+                NewMailReceived?.Invoke(this, mail);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "触发本地模拟新邮件自动化失败");
+            }
+
+            if (account is null)
+            {
+                return;
+            }
+
+            try
+            {
+                NotifyNewMails(account, new[] { mail });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "推送本地模拟新邮件提醒失败");
+            }
+        });
+    }
+
     /// <summary>按提醒规则推送新邮件；受全局开关、账号开关与免打扰时段约束。</summary>
     private void NotifyNewMails(MailAccountSettings account, IReadOnlyList<MailMessage> mails)
     {
