@@ -2,8 +2,11 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using ClassIsland.Core.Abstractions.Controls;
 using ClassIsland.Core.Attributes;
+using ClassIsland.Core.Helpers.UI;
 using ClassIsland.Core.Icons;
+using ClassIsland.Core.Models.UI;
 using ClassIsland.Shared;
+using FluentAvalonia.UI.Controls;
 using MailIsland.ConfigHandlers;
 using MailIsland.Services;
 using MailIsland.SettingsPage.SettingsViewModels;
@@ -36,6 +39,7 @@ public partial class MessageWindowSettingsPage : SettingsPageBase
     {
         _viewModel.AddTypeRule();
         StatusText.Text = _viewModel.Status;
+        ShowToastMessage(StatusText.Text, FAInfoBarSeverity.Success);
     }
 
     private void OnRemoveTypeRuleClick(object? sender, RoutedEventArgs e)
@@ -44,6 +48,7 @@ public partial class MessageWindowSettingsPage : SettingsPageBase
         {
             _viewModel.RemoveTypeRule(rule);
             StatusText.Text = _viewModel.Status;
+            ShowToastMessage(StatusText.Text, FAInfoBarSeverity.Success);
         }
     }
 
@@ -51,6 +56,7 @@ public partial class MessageWindowSettingsPage : SettingsPageBase
     {
         _viewModel.ResetWindowSize();
         StatusText.Text = _viewModel.Status;
+        ShowToastMessage(StatusText.Text, FAInfoBarSeverity.Success);
     }
 
     private void OnPreviewClick(object? sender, RoutedEventArgs e)
@@ -60,10 +66,18 @@ public partial class MessageWindowSettingsPage : SettingsPageBase
         if (service is null)
         {
             StatusText.Text = "消息窗口服务尚未加载，请重启 ClassIsland 后再试。";
+            ShowToastMessage(StatusText.Text, FAInfoBarSeverity.Error);
             return;
         }
 
         service.ShowPreview(_config.Data.MessageWindow.Clone());
         StatusText.Text = "已打开预览窗口。";
+        ShowToastMessage(StatusText.Text, FAInfoBarSeverity.Success);
     }
+
+    private void ShowToastMessage(string message, FAInfoBarSeverity severity) =>
+        this.ShowToast(new ToastMessage(message)
+        {
+            Severity = severity
+        });
 }

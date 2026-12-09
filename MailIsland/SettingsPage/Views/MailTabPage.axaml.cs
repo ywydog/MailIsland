@@ -4,8 +4,11 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using ClassIsland.Core.Abstractions.Controls;
 using ClassIsland.Core.Attributes;
+using ClassIsland.Core.Helpers.UI;
 using ClassIsland.Core.Icons;
+using ClassIsland.Core.Models.UI;
 using ClassIsland.Shared;
+using FluentAvalonia.UI.Controls;
 using MailIsland.ConfigHandlers;
 using MailIsland.Models;
 using MailIsland.Services;
@@ -60,6 +63,7 @@ public partial class MailTabPage : SettingsPageBase
     private async void OnRefreshClick(object? sender, RoutedEventArgs e)
     {
         await _vm.LoadAsync();
+        ShowStatusToast();
     }
 
     private void OnMessageSelectionChanged(object? sender, SelectionChangedEventArgs e)
@@ -133,10 +137,18 @@ public partial class MailTabPage : SettingsPageBase
         if (sender is Button { DataContext: AttachmentItemViewModel attachment })
         {
             await _vm.DownloadAttachmentAsync(attachment);
+            ShowStatusToast();
         }
     }
 
-    private void OnOpenFolderClick(object? sender, RoutedEventArgs e) => _vm.OpenContainingFolder();
+    private void OnOpenFolderClick(object? sender, RoutedEventArgs e)
+    {
+        _vm.OpenContainingFolder();
+        if (_vm.Status.StartsWith("无法打开文件夹", StringComparison.Ordinal))
+        {
+            ShowStatusToast();
+        }
+    }
 
     private void OnLoadImagesOnceClick(object? sender, RoutedEventArgs e) => _vm.LoadImagesOnce();
 
@@ -164,6 +176,7 @@ public partial class MailTabPage : SettingsPageBase
         if (_vm.SelectedAccount is not { } account)
         {
             _vm.Status = "请先到“账号”页添加邮箱账号。";
+            ShowStatusToast();
             return;
         }
 
@@ -171,6 +184,28 @@ public partial class MailTabPage : SettingsPageBase
         ListView.IsVisible = false;
         DetailView.IsVisible = false;
         ComposeView.Begin(account, to, subject, quote);
+    }
+
+    private void ShowStatusToast()
+    {
+        var status = _vm.Status;
+        if (string.IsNullOrWhiteSpace(status))
+        {
+            return;
+        }
+
+        var severity = status.StartsWith("共 ", StringComparison.Ordinal) ||
+                       status == "该账号暂无邮件。" ||
+                       status.StartsWith("已保存到桌面", StringComparison.Ordinal)
+            ? FAInfoBarSeverity.Success
+            : status.StartsWith("无法连接服务器", StringComparison.Ordinal)
+                ? FAInfoBarSeverity.Warning
+                : FAInfoBarSeverity.Error;
+
+        this.ShowToast(new ToastMessage(status)
+        {
+            Severity = severity
+        });
     }
 
     private static string PrefixSubject(string subject, string prefix)

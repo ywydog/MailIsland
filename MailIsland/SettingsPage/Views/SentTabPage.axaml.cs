@@ -4,8 +4,11 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using ClassIsland.Core.Abstractions.Controls;
 using ClassIsland.Core.Attributes;
+using ClassIsland.Core.Helpers.UI;
 using ClassIsland.Core.Icons;
+using ClassIsland.Core.Models.UI;
 using ClassIsland.Shared;
+using FluentAvalonia.UI.Controls;
 using MailIsland.ConfigHandlers;
 using MailIsland.Models;
 using MailIsland.Services;
@@ -51,7 +54,11 @@ public partial class SentTabPage : SettingsPageBase
         }
     }
 
-    private async void OnRefreshClick(object? sender, RoutedEventArgs e) => await _vm.LoadAsync();
+    private async void OnRefreshClick(object? sender, RoutedEventArgs e)
+    {
+        await _vm.LoadAsync();
+        ShowStatusToast();
+    }
 
     private void OnMessageSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
@@ -87,6 +94,7 @@ public partial class SentTabPage : SettingsPageBase
         if (_vm.SelectedAccount is not { } account)
         {
             _vm.Status = "请先到“账号”页添加邮箱账号。";
+            ShowStatusToast();
             return;
         }
 
@@ -108,10 +116,38 @@ public partial class SentTabPage : SettingsPageBase
         if (sender is Button { DataContext: AttachmentItemViewModel attachment })
         {
             await _vm.DownloadAttachmentAsync(attachment);
+            ShowStatusToast();
         }
     }
 
-    private void OnOpenFolderClick(object? sender, RoutedEventArgs e) => _vm.OpenContainingFolder();
+    private void OnOpenFolderClick(object? sender, RoutedEventArgs e)
+    {
+        _vm.OpenContainingFolder();
+        if (_vm.Status.StartsWith("无法打开文件夹", StringComparison.Ordinal))
+        {
+            ShowStatusToast();
+        }
+    }
+
+    private void ShowStatusToast()
+    {
+        var status = _vm.Status;
+        if (string.IsNullOrWhiteSpace(status))
+        {
+            return;
+        }
+
+        var severity = status.StartsWith("共 ", StringComparison.Ordinal) ||
+                       status == "已发送文件夹为空。" ||
+                       status.StartsWith("已保存到桌面", StringComparison.Ordinal)
+            ? FAInfoBarSeverity.Success
+            : FAInfoBarSeverity.Error;
+
+        this.ShowToast(new ToastMessage(status)
+        {
+            Severity = severity
+        });
+    }
 
     private void ShowList()
     {

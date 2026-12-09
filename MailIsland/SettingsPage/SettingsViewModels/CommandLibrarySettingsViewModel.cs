@@ -138,9 +138,15 @@ public partial class CommandLibrarySettingsViewModel : ObservableObject
         Status = "已新建指令。配置完成后，在左侧列表中启用。";
     }
 
-    public void DeleteCommand(CommandRule command)
+    /// <summary>删除指令并返回它原来的位置，供“撤回”恢复。</summary>
+    public int DeleteCommand(CommandRule command)
     {
         var index = _commandStore.Commands.IndexOf(command);
+        if (index < 0)
+        {
+            return -1;
+        }
+
         _ = InterruptAsync(command);
 
         _commandStore.Commands.Remove(command);
@@ -149,6 +155,24 @@ public partial class CommandLibrarySettingsViewModel : ObservableObject
         IsDetailOpen = SelectedCommand is not null;
         _commandStore.SaveNow();
         Status = "已删除。";
+        return index;
+    }
+
+    /// <summary>把刚删除的指令放回原位置。</summary>
+    public void RestoreCommand(CommandRule command, int index)
+    {
+        _commandStore.Load();
+        if (_commandStore.Commands.Contains(command))
+        {
+            SelectedCommand = command;
+            return;
+        }
+
+        _commandStore.Commands.Insert(Math.Clamp(index, 0, _commandStore.Commands.Count), command);
+        SelectedCommand = command;
+        IsDetailOpen = true;
+        _commandStore.SaveNow();
+        Status = $"已恢复指令“{GetCommandName(command)}”。";
     }
 
     public void NormalizeSelectedName()
@@ -239,6 +263,9 @@ public partial class CommandLibrarySettingsViewModel : ObservableObject
             // 中断失败不影响删除或关闭开关。
         }
     }
+
+    private static string GetCommandName(CommandRule command) =>
+        string.IsNullOrWhiteSpace(command.Name) ? "未命名指令" : command.Name.Trim();
 
     private string MakeUniqueName(string baseName)
     {

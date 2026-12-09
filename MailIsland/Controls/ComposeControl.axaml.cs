@@ -1,7 +1,10 @@
 using System;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using ClassIsland.Core.Helpers.UI;
+using ClassIsland.Core.Models.UI;
 using ClassIsland.Shared;
+using FluentAvalonia.UI.Controls;
 using MailIsland.ConfigHandlers;
 using MailIsland.Logic.Config;
 using MailIsland.Services;
@@ -62,12 +65,28 @@ public partial class ComposeControl : UserControl
 
     private async void OnSendClick(object? sender, RoutedEventArgs e)
     {
-        if (_compose is null) return;
+        var compose = _compose;
+        if (compose is null) return;
 
-        if (await _compose.SendAsync())
+        if (await compose.SendAsync())
         {
+            this.ShowToast(new ToastMessage(compose.Status)
+            {
+                Severity = compose.Status == "已发送"
+                    ? FAInfoBarSeverity.Success
+                    : FAInfoBarSeverity.Warning
+            });
             Sent?.Invoke(this, EventArgs.Empty);
             Close();
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(compose.Status))
+        {
+            this.ShowToast(new ToastMessage(compose.Status)
+            {
+                Severity = FAInfoBarSeverity.Error
+            });
         }
     }
 

@@ -6,7 +6,9 @@ using ClassIsland.Core;
 using ClassIsland.Core.Abstractions.Controls;
 using ClassIsland.Core.Abstractions.Services;
 using ClassIsland.Core.Attributes;
+using ClassIsland.Core.Helpers.UI;
 using ClassIsland.Core.Icons;
+using ClassIsland.Core.Models.UI;
 using ClassIsland.Shared;
 using FluentAvalonia.UI.Controls;
 using MailIsland.ConfigHandlers;
@@ -120,6 +122,10 @@ public partial class NotifyTabPage : SettingsPageBase
         if (navigation is null)
         {
             StatusText.Text = "无法打开设置页，请重启 ClassIsland 后重试。";
+            this.ShowToast(new ToastMessage(StatusText.Text)
+            {
+                Severity = FAInfoBarSeverity.Error
+            });
             return;
         }
 
@@ -165,6 +171,7 @@ public partial class NotifyTabPage : SettingsPageBase
     {
         _vm.AddQuietHoursPeriod();
         StatusText.Text = "已添加免打扰时段。";
+        ShowToastMessage(StatusText.Text, FAInfoBarSeverity.Success);
     }
 
     private void OnRemoveQuietHoursClick(object? sender, RoutedEventArgs e)
@@ -173,6 +180,7 @@ public partial class NotifyTabPage : SettingsPageBase
         {
             _vm.RemoveQuietHoursPeriod(period);
             StatusText.Text = "已删除免打扰时段。";
+            ShowToastMessage(StatusText.Text, FAInfoBarSeverity.Success);
         }
     }
 
@@ -180,6 +188,7 @@ public partial class NotifyTabPage : SettingsPageBase
     {
         _vm.AddKeyword();
         StatusText.Text = "已添加关键词，请编辑内容并选择匹配范围。";
+        ShowToastMessage(StatusText.Text, FAInfoBarSeverity.Success);
     }
 
     private void OnRemoveKeywordClick(object? sender, RoutedEventArgs e)
@@ -188,6 +197,13 @@ public partial class NotifyTabPage : SettingsPageBase
         {
             _vm.RemoveKeyword(rule);
             StatusText.Text = "已删除关键词。";
+            ShowToastMessage(StatusText.Text, FAInfoBarSeverity.Success);
         }
     }
+
+    private void ShowToastMessage(string message, FAInfoBarSeverity severity) =>
+        this.ShowToast(new ToastMessage(message)
+        {
+            Severity = severity
+        });
 }

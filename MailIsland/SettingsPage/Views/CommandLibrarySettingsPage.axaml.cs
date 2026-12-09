@@ -1,3 +1,4 @@
+using System;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -5,7 +6,9 @@ using Avalonia.VisualTree;
 using ClassIsland.Core.Abstractions.Controls;
 using ClassIsland.Core.Abstractions.Services;
 using ClassIsland.Core.Attributes;
+using ClassIsland.Core.Helpers.UI;
 using ClassIsland.Core.Icons;
+using ClassIsland.Core.Models.UI;
 using ClassIsland.Shared;
 using FluentAvalonia.UI.Controls;
 using MailIsland.ConfigHandlers;
@@ -31,7 +34,7 @@ public partial class CommandLibrarySettingsPage : SettingsPageBase
             IAppHost.GetService<IActionService>());
         DataContext = ViewModel;
 
-        AddCommandButton.Click += (_, _) => ViewModel.AddCommand();
+        AddCommandButton.Click += OnAddCommandClick;
         DeleteCommandButton.Click += OnDeleteCommandClick;
         SelectAllGroupsButton.Click += (_, _) => ViewModel.SetAllGroupsSelected(true);
         ClearGroupsButton.Click += (_, _) => ViewModel.SetAllGroupsSelected(false);
@@ -49,6 +52,15 @@ public partial class CommandLibrarySettingsPage : SettingsPageBase
 
     public CommandLibrarySettingsViewModel ViewModel { get; }
 
+    private void OnAddCommandClick(object? sender, RoutedEventArgs e)
+    {
+        ViewModel.AddCommand();
+        this.ShowToast(new ToastMessage("已新建指令，请在右侧配置。")
+        {
+            Severity = FAInfoBarSeverity.Success
+        });
+    }
+
     private async void OnDeleteCommandClick(object? sender, RoutedEventArgs e)
     {
         var command = ViewModel.SelectedCommand;
@@ -63,19 +75,43 @@ public partial class CommandLibrarySettingsPage : SettingsPageBase
             return;
         }
 
+        var name = string.IsNullOrWhiteSpace(command.Name) ? "未命名指令" : command.Name;
         var result = await new FAContentDialog
         {
             Title = "删除指令",
-            Content = $"确定要删除“{command.Name}”吗？删除后不能恢复。",
+            Content = $"确定要删除指令“{name}”吗？删除后可在 10 秒内撤回。",
             PrimaryButtonText = "删除",
             CloseButtonText = "取消",
             DefaultButton = FAContentDialogButton.Close
         }.ShowAsync(topLevel);
 
-        if (result == FAContentDialogResult.Primary)
+        if (result != FAContentDialogResult.Primary)
         {
-            ViewModel.DeleteCommand(command);
+            return;
         }
+
+        var index = ViewModel.DeleteCommand(command);
+        if (index < 0)
+        {
+            return;
+        }
+
+        var restoreButton = new Button
+        {
+            Content = "撤回"
+        };
+        var toast = new ToastMessage($"已删除指令“{name}”。")
+        {
+            Severity = FAInfoBarSeverity.Success,
+            ActionContent = restoreButton,
+            Duration = TimeSpan.FromSeconds(10)
+        };
+        restoreButton.Click += (_, _) =>
+        {
+            ViewModel.RestoreCommand(command, index);
+            toast.Close();
+        };
+        this.ShowToast(toast);
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)

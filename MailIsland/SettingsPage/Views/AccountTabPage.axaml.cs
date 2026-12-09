@@ -3,8 +3,11 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using ClassIsland.Core.Abstractions.Controls;
 using ClassIsland.Core.Attributes;
+using ClassIsland.Core.Helpers.UI;
 using ClassIsland.Core.Icons;
+using ClassIsland.Core.Models.UI;
 using ClassIsland.Shared;
+using FluentAvalonia.UI.Controls;
 using MailIsland.ConfigHandlers;
 using MailIsland.Logic.Presets;
 using MailIsland.Services;
@@ -171,12 +174,20 @@ public partial class AccountTabPage : SettingsPageBase
     {
         _vm.AddAccount();
         RefreshList(clearPassword: true);
+        ShowMessageToast("已新增账号，请填写邮箱信息。", FAInfoBarSeverity.Success);
     }
 
     private void OnDeleteClick(object? sender, RoutedEventArgs e)
     {
+        if (_vm.Current is not { } account)
+        {
+            return;
+        }
+
+        var name = string.IsNullOrWhiteSpace(account.DisplayName) ? "未命名账号" : account.DisplayName;
         _vm.DeleteAccount();
         RefreshList(clearPassword: true);
+        ShowMessageToast($"已删除账号“{name}”。", FAInfoBarSeverity.Success);
     }
 
     private void OnPresetChanged(object? sender, SelectionChangedEventArgs e)
@@ -185,6 +196,7 @@ public partial class AccountTabPage : SettingsPageBase
         {
             _vm.ApplyPreset(preset);
             RefreshList();
+            ShowMessageToast(_vm.Status, FAInfoBarSeverity.Success);
         }
     }
 
@@ -194,6 +206,13 @@ public partial class AccountTabPage : SettingsPageBase
         await _vm.TestConnectionAsync();
         StatusText.Text = _vm.Status;
         StatusText.IsVisible = true;
+
+        var severity = _vm.Status.Contains("成功", StringComparison.Ordinal)
+            ? FAInfoBarSeverity.Success
+            : _vm.Status.StartsWith("请", StringComparison.Ordinal)
+                ? FAInfoBarSeverity.Warning
+                : FAInfoBarSeverity.Error;
+        ShowMessageToast(_vm.Status, severity);
     }
 
     private void OnSaveClick(object? sender, RoutedEventArgs e)
@@ -205,5 +224,23 @@ public partial class AccountTabPage : SettingsPageBase
         StatusText.Text = _vm.Status;
         StatusText.IsVisible = true;
         RefreshList(clearPassword: true);
+
+        var severity = _vm.Status.Contains("失败", StringComparison.Ordinal)
+            ? FAInfoBarSeverity.Error
+            : FAInfoBarSeverity.Success;
+        ShowMessageToast(_vm.Status, severity);
+    }
+
+    private void ShowMessageToast(string message, FAInfoBarSeverity severity)
+    {
+        if (string.IsNullOrWhiteSpace(message))
+        {
+            return;
+        }
+
+        this.ShowToast(new ToastMessage(message)
+        {
+            Severity = severity
+        });
     }
 }
