@@ -1,6 +1,8 @@
 using System;
+using System.Diagnostics;
 using System.Linq;
 using Avalonia.Controls;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using ClassIsland.Core.Abstractions.Controls;
 using ClassIsland.Core.Attributes;
@@ -20,7 +22,7 @@ namespace MailIsland.SettingsPage.Views;
 
 /// <summary>邮件设置页。</summary>
 [Group(GlobalConstants.SettingsGroupId)]
-[SettingsPageInfo("mailisland.settings.mail", "邮件", FluentIcons.MailInboxRegular, FluentIcons.MailInboxRegular)]
+[SettingsPageInfo("mailisland.settings.mail", "收件箱", FluentIcons.MailInboxRegular, FluentIcons.MailInboxRegular)]
 public partial class MailTabPage : SettingsPageBase
 {
     private readonly MailTabViewModel _vm;
@@ -147,6 +149,71 @@ public partial class MailTabPage : SettingsPageBase
         if (_vm.Status.StartsWith("无法打开文件夹", StringComparison.Ordinal))
         {
             ShowStatusToast();
+        }
+    }
+
+    private async void OnCopyBodyClick(object? sender, RoutedEventArgs e)
+    {
+        var text = _vm.SelectedMessage?.TextBody;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            this.ShowToast(new ToastMessage("当前邮件没有可复制的正文。")
+            {
+                Severity = FAInfoBarSeverity.Warning
+            });
+            return;
+        }
+
+        var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
+        if (clipboard is null)
+        {
+            this.ShowToast(new ToastMessage("无法访问剪贴板。")
+            {
+                Severity = FAInfoBarSeverity.Error
+            });
+            return;
+        }
+
+        try
+        {
+            await clipboard.SetTextAsync(text);
+            this.ShowToast(new ToastMessage("已复制邮件正文。")
+            {
+                Severity = FAInfoBarSeverity.Success
+            });
+        }
+        catch (Exception ex)
+        {
+            this.ShowToast(new ToastMessage($"复制失败：{ex.Message}")
+            {
+                Severity = FAInfoBarSeverity.Error
+            });
+        }
+    }
+
+    private async void OnOpenInBrowserClick(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var path = await _vm.BuildBrowserPreviewAsync();
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                ShowStatusToast();
+                return;
+            }
+
+            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            this.ShowToast(new ToastMessage("已在浏览器中打开邮件。")
+            {
+                Severity = FAInfoBarSeverity.Success
+            });
+        }
+        catch (Exception ex)
+        {
+            this.ShowToast(new ToastMessage($"打开浏览器失败：{ex.Message}")
+            {
+                Severity = FAInfoBarSeverity.Error
+            });
         }
     }
 

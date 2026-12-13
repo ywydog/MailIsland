@@ -7,10 +7,31 @@
     <ScrollViewer>
         <StackPanel Classes="settings-container" Spacing="12">
 
-            <TextBlock Text="消息窗口会逐封显示新邮件，居中置顶、不可关闭和最小化。启用后新邮件提醒不再经过 ClassIsland 提醒渠道。"
+            <TextBlock Text="在这里选择新邮件的提醒渠道；消息窗口的显示参数仅在渠道为“消息窗口”时生效。"
                        TextWrapping="Wrap"
                        FontSize="13"
                        Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+
+            <controls:FASettingsExpander Header="提醒渠道"
+                                       Description="选择新邮件通过哪种方式提醒。">
+                <StackPanel Spacing="10">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="提醒渠道" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        <ComboBox ItemsSource="{Binding NotificationChannelNames}"
+                                  SelectedIndex="{Binding NotificationChannelIndex, Mode=TwoWay}"
+                                  MinWidth="220" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding NotificationChannelDescription}"
+                               TextWrapping="Wrap"
+                               FontSize="12"
+                               Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                    <TextBlock Text="默认使用 ClassIsland 提醒；选择“消息窗口”或“Windows 通知”后，下方遮罩标题、正文层显示、显示方式和语音朗读设置不再生效。"
+                               TextWrapping="Wrap"
+                               FontSize="12"
+                               Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                </StackPanel>
+            </controls:FASettingsExpander>
 
             <controls:FASettingsExpander Header="显示与倒计时"
                                        Description="正文超出可视区域时自动滚动，滚动结束后开始倒计时。">
@@ -145,10 +166,12 @@
             </controls:FASettingsExpander>
 
             <TextBlock x:Name="StatusText"
+                       Text="{Binding Status}"
                        FontSize="12"
+                       TextWrapping="Wrap"
                        Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
 
-            <TextBlock Text="提示：消息窗口启用后，ClassIsland 的提醒总开关、提醒特效、音效和置顶设置不再作用于邮件提醒；插件的提醒开关、账号开关、关键词和免打扰仍然生效。"
+            <TextBlock Text="提示：无论选择哪种渠道，插件的提醒开关、账号开关、关键词、通讯组过滤和免打扰仍然生效。"
                        TextWrapping="Wrap"
                        FontSize="12"
                        Foreground="{DynamicResource TextFillColorTertiaryBrush}" />

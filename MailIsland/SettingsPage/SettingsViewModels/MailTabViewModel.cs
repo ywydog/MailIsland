@@ -155,6 +155,39 @@ public partial class MailTabViewModel : ObservableObject
             ? null
             : new InlineImageResolver(mail.InlineParts, cid => LoadInlineImageAsync(mail, cid));
 
+    /// <summary>生成一份保留完整排版的 HTML 文件，供系统浏览器打开。</summary>
+    public async Task<string?> BuildBrowserPreviewAsync(CancellationToken ct = default)
+    {
+        if (SelectedMessage is not { } mail)
+        {
+            Status = "请先选择邮件。";
+            return null;
+        }
+
+        if (SelectedAccount is not { } account)
+        {
+            Status = "请选择一个收件账号。";
+            return null;
+        }
+
+        var html = await MailHtmlBrowserPreview.BuildAsync(
+            mail.HtmlBody,
+            mail.TextBody,
+            mail.InlineParts,
+            contentId => LoadPreviewInlineImageAsync(account, mail, contentId, ct),
+            ct);
+        return await MailHtmlBrowserPreview.WriteTempFileAsync(html, ct);
+    }
+
+    private async Task<byte[]?> LoadPreviewInlineImageAsync(
+        MailAccountSettings account, MailMessage mail, string contentId, CancellationToken ct)
+    {
+        var normalized = MimeContentId.Normalize(contentId);
+        return mail.InlineParts.TryGetValue(normalized, out var partSpecifier)
+            ? await _inlineImages.GetAsync(account, mail.Uid, partSpecifier, ct)
+            : null;
+    }
+
     /// <summary>下载附件到桌面（重名自动追加序号），过程中更新条目内的进度。</summary>
     public async Task DownloadAttachmentAsync(AttachmentItemViewModel attachment, CancellationToken ct = default)
     {

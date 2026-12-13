@@ -77,10 +77,15 @@ public static class HtmlToAvaloniaRenderer
     /// <summary>按元素类型把块级节点追加到面板。</summary>
     private static void AppendNode(StackPanel panel, HtmlNode node, RenderContext context, double indent)
     {
+        if (IsHidden(node)) return;
+
         var name = node.Name.ToLowerInvariant();
         switch (name)
         {
-            case "script" or "style" or "head" or "title" or "meta" or "link" or "base" or "br":
+            case "script" or "style" or "head" or "title" or "meta" or "link" or "base":
+                return;
+            case "br":
+                panel.Children.Add(new Border { Height = 6 });
                 return;
             case "hr":
             {
@@ -98,7 +103,8 @@ public static class HtmlToAvaloniaRenderer
                 AppendList(panel, node, context, indent, ordered: name == "ol");
                 return;
             case "li":
-                AppendFlow(panel, node, context, fontSize: 14, indent, prefix: "• ");
+                AppendFlow(panel, node, context, fontSize: 14, indent, prefix: "• ",
+                    alignment: GetTextAlignment(node));
                 return;
             case "table":
                 AppendTable(panel, node, context, indent);
@@ -110,19 +116,24 @@ public static class HtmlToAvaloniaRenderer
                 AppendPre(panel, node, indent);
                 return;
             case "h1":
-                AppendFlow(panel, node, context, fontSize: 22, indent, bold: true);
+                AppendFlow(panel, node, context, fontSize: 22, indent, bold: true,
+                    alignment: GetTextAlignment(node));
                 return;
             case "h2":
-                AppendFlow(panel, node, context, fontSize: 20, indent, bold: true);
+                AppendFlow(panel, node, context, fontSize: 20, indent, bold: true,
+                    alignment: GetTextAlignment(node));
                 return;
             case "h3":
-                AppendFlow(panel, node, context, fontSize: 18, indent, bold: true);
+                AppendFlow(panel, node, context, fontSize: 18, indent, bold: true,
+                    alignment: GetTextAlignment(node));
                 return;
             case "h4" or "h5" or "h6":
-                AppendFlow(panel, node, context, fontSize: 16, indent, bold: true);
+                AppendFlow(panel, node, context, fontSize: 16, indent, bold: true,
+                    alignment: GetTextAlignment(node));
                 return;
             default:
-                AppendFlow(panel, node, context, fontSize: 14, indent);
+                AppendFlow(panel, node, context, fontSize: 14, indent,
+                    alignment: GetTextAlignment(node));
                 return;
         }
     }
@@ -135,10 +146,12 @@ public static class HtmlToAvaloniaRenderer
         double fontSize,
         double indent,
         string prefix = "",
-        bool bold = false)
+        bool bold = false,
+        TextAlignment? alignment = null)
     {
-        var writer = new FlowWriter(panel, indent, fontSize, prefix, bold);
-        AppendInlineChildren(node, writer, context, new InlineStyle(bold, false, false, false, false));
+        var writer = new FlowWriter(panel, indent, fontSize, prefix, bold, alignment);
+        var style = ApplyInlineStyle(node, new InlineStyle(bold, false, false, false, false, null, null));
+        AppendInlineChildren(node, writer, context, style);
     }
 
     /// <summary>递归渲染行内内容，保留加粗、斜体、下划线、删除线与等宽字体。</summary>
@@ -153,6 +166,7 @@ public static class HtmlToAvaloniaRenderer
                 continue;
             }
             if (child.NodeType != HtmlNodeType.Element) continue;
+            if (IsHidden(child)) continue;
 
             var name = child.Name.ToLowerInvariant();
             if (name is "script" or "style" or "head" or "title" or "meta" or "link" or "base") continue;
@@ -177,7 +191,7 @@ public static class HtmlToAvaloniaRenderer
                 var linkText = NormalizeText(child.InnerText);
                 if (linkText.Length > 0 && TryCreateExternalUri(href, out var uri))
                 {
-                    writer.AddLink(linkText, uri);
+                    writer.AddLink(linkText, uri, ApplyInlineStyle(child, style));
                 }
                 else
                 {
@@ -196,7 +210,7 @@ public static class HtmlToAvaloniaRenderer
                 continue;
             }
 
-            var next = style;
+            var next = ApplyInlineStyle(child, style);
             switch (name)
             {
                 case "b" or "strong":
@@ -234,11 +248,14 @@ public static class HtmlToAvaloniaRenderer
             return;
         }
 
-        var index = 1;
+        var index = ordered && int.TryParse(node.GetAttributeValue("start", ""), out var start) && start > 0
+            ? start
+            : 1;
         foreach (var item in items)
         {
             AppendFlow(panel, item, context, fontSize: 14, indent,
-                prefix: ordered ? $"{index++}. " : "• ");
+                prefix: ordered ? $"{index++}. " : "• ",
+                alignment: GetTextAlignment(item));
         }
     }
 
@@ -272,22 +289,23 @@ public static class HtmlToAvaloniaRenderer
 
             foreach (var cell in cells)
             {
-                var text = NormalizeText(cell.InnerText);
-                if (text.Length == 0) continue;
-
-                var cellText = new TextBlock
+                var isHeader = cell.Name.Equals("th", StringComparison.OrdinalIgnoreCase);
+                var cellPanel = new StackPanel
                 {
-                    Text = text,
-                    TextWrapping = TextWrapping.Wrap,
-                    FontSize = 13,
-                    FontWeight = cell.Name.Equals("th", StringComparison.OrdinalIgnoreCase)
-                        ? FontWeight.SemiBold
-                        : FontWeight.Normal,
-                    Margin = new Thickness(0, 0, 24, 0),
+                    Spacing = 4,
+                    MinWidth = 60,
+                    MaxWidth = 280,
                 };
-                cellText[!TextBlock.ForegroundProperty] =
-                    new DynamicResourceExtension("TextFillColorPrimaryBrush");
-                rowPanel.Children.Add(cellText);
+                AppendFlow(cellPanel, cell, context, fontSize: 13, indent: 0,
+                    bold: isHeader, alignment: GetTextAlignment(cell));
+
+                if (cellPanel.Children.Count == 0) continue;
+
+                rowPanel.Children.Add(new Border
+                {
+                    Child = cellPanel,
+                    Padding = new Thickness(0, 2, 24, 2),
+                });
             }
 
             if (rowPanel.Children.Count > 0) panel.Children.Add(rowPanel);
@@ -333,15 +351,17 @@ public static class HtmlToAvaloniaRenderer
         var text = HtmlEntity.DeEntitize(node.InnerText).Trim('\r', '\n');
         if (text.Length == 0) return;
 
-        var block = new TextBlock
+        var block = new SelectableTextBlock
         {
             Text = text,
             TextWrapping = TextWrapping.Wrap,
             FontSize = 13,
             FontFamily = MonospaceFont,
+            LineHeight = 18,
             Margin = new Thickness(indent, 0, 0, 0),
         };
-        block[!TextBlock.ForegroundProperty] = new DynamicResourceExtension("TextFillColorPrimaryBrush");
+        block[!SelectableTextBlock.ForegroundProperty] =
+            new DynamicResourceExtension("TextFillColorPrimaryBrush");
         panel.Children.Add(block);
     }
 
@@ -355,24 +375,61 @@ public static class HtmlToAvaloniaRenderer
 
         if (src.StartsWith("cid:", StringComparison.OrdinalIgnoreCase))
         {
-            if (context.InlineResolver == null) return null;
+            if (context.InlineResolver == null) return CreateImagePlaceholder(alt);
 
             var contentId = src[4..];
-            if (!context.InlineResolver.Contains(contentId)) return null;
+            if (!context.InlineResolver.Contains(contentId)) return CreateImagePlaceholder(alt);
 
             context.ImageBudget--;
             return CreateImageControl(
                 alt, () => LoadInlineImageAsync(context.InlineResolver, contentId), context.Lifetime);
         }
 
+        if (src.StartsWith("//", StringComparison.Ordinal))
+        {
+            src = "https:" + src;
+        }
+
         if (!Uri.TryCreate(src, UriKind.Absolute, out var uri)) return null;
         if (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps) return null;
 
         // 远程图片默认不加载，避免跟踪像素；用户可点“显示图片”后再渲染
-        if (!context.LoadRemoteImages) return null;
+        if (!context.LoadRemoteImages)
+        {
+            return IsTrackingPixel(node) ? null : CreateImagePlaceholder(alt, isRemote: true);
+        }
 
         context.ImageBudget--;
         return CreateImageControl(alt, () => LoadRemoteImageAsync(uri), context.Lifetime);
+    }
+
+    /// <summary>跳过 1×1 跟踪像素，避免正文被“远程图片未加载”占位刷屏。</summary>
+    private static bool IsTrackingPixel(HtmlNode node)
+    {
+        static bool IsTiny(string value) =>
+            int.TryParse(value.Trim().TrimEnd('p', 'x'), out var size) && size is > 0 and <= 2;
+
+        return IsTiny(node.GetAttributeValue("width", "")) ||
+               IsTiny(node.GetAttributeValue("height", "")) ||
+               Regex.IsMatch(node.GetAttributeValue("style", ""),
+                   @"(?:width|height)\s*:\s*[12]px", RegexOptions.IgnoreCase);
+    }
+
+    private static Control CreateImagePlaceholder(string alt, bool isRemote = false)
+    {
+        var text = !string.IsNullOrWhiteSpace(alt)
+            ? $"{(isRemote ? "远程图片" : "图片")}：{alt.Trim()}"
+            : isRemote ? "[远程图片未加载]" : "[图片]";
+        var placeholder = new TextBlock
+        {
+            Text = text,
+            FontSize = 12,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 2, 0, 2),
+        };
+        placeholder[!TextBlock.ForegroundProperty] =
+            new DynamicResourceExtension("TextFillColorTertiaryBrush");
+        return placeholder;
     }
 
     private static Control CreateImageControl(string alt, Func<Task<Bitmap?>> load, BitmapLifetime lifetime)
@@ -480,20 +537,189 @@ public static class HtmlToAvaloniaRenderer
             14));
     }
 
-    private static TextBlock MakeText(
+    private static SelectableTextBlock MakeText(
         string text, double fontSize, double indent = 0, bool bold = false, bool italic = false)
     {
-        var block = new TextBlock
+        var block = new SelectableTextBlock
         {
             Text = text,
             TextWrapping = TextWrapping.Wrap,
             FontSize = fontSize,
             FontWeight = bold ? FontWeight.SemiBold : FontWeight.Normal,
             FontStyle = italic ? FontStyle.Italic : FontStyle.Normal,
+            LineHeight = Math.Round(fontSize * 1.45, 1),
             Margin = new Thickness(indent, 0, 0, 0),
         };
-        block[!TextBlock.ForegroundProperty] = new DynamicResourceExtension("TextFillColorPrimaryBrush");
+        block[!SelectableTextBlock.ForegroundProperty] =
+            new DynamicResourceExtension("TextFillColorPrimaryBrush");
         return block;
+    }
+
+    /// <summary>支持邮件中最常见的行内 CSS：字重、斜体、下划线、颜色与字号。</summary>
+    private static InlineStyle ApplyInlineStyle(HtmlNode node, InlineStyle style)
+    {
+        var result = style;
+        var declarations = node.GetAttributeValue("style", "");
+        foreach (var declaration in declarations.Split(';', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var separator = declaration.IndexOf(':');
+            if (separator <= 0) continue;
+
+            var name = declaration[..separator].Trim().ToLowerInvariant();
+            var value = declaration[(separator + 1)..]
+                .Replace("!important", "", StringComparison.OrdinalIgnoreCase)
+                .Trim();
+            if (name.Length == 0 || value.Length == 0) continue;
+
+            switch (name)
+            {
+                case "font-weight":
+                    if (value.Equals("bold", StringComparison.OrdinalIgnoreCase) ||
+                        value.Equals("bolder", StringComparison.OrdinalIgnoreCase) ||
+                        (int.TryParse(value, out var weight) && weight >= 600))
+                    {
+                        result = result with { Bold = true };
+                    }
+                    break;
+                case "font-style":
+                    if (value.Equals("italic", StringComparison.OrdinalIgnoreCase) ||
+                        value.Equals("oblique", StringComparison.OrdinalIgnoreCase))
+                    {
+                        result = result with { Italic = true };
+                    }
+                    break;
+                case "text-decoration":
+                case "text-decoration-line":
+                    if (value.Contains("underline", StringComparison.OrdinalIgnoreCase))
+                    {
+                        result = result with { Underline = true };
+                    }
+                    if (value.Contains("line-through", StringComparison.OrdinalIgnoreCase))
+                    {
+                        result = result with { Strikethrough = true };
+                    }
+                    break;
+                case "color":
+                    if (IsValidColor(value)) result = result with { Color = value };
+                    break;
+                case "font-size":
+                    if (TryParseFontSize(value, out var fontSize))
+                    {
+                        result = result with { FontSize = fontSize };
+                    }
+                    break;
+                case "font-family":
+                    if (value.Contains("monospace", StringComparison.OrdinalIgnoreCase) ||
+                        value.Contains("courier", StringComparison.OrdinalIgnoreCase) ||
+                        value.Contains("consolas", StringComparison.OrdinalIgnoreCase))
+                    {
+                        result = result with { Monospace = true };
+                    }
+                    break;
+            }
+        }
+
+        if (node.Name.Equals("font", StringComparison.OrdinalIgnoreCase))
+        {
+            var color = node.GetAttributeValue("color", "");
+            if (IsValidColor(color)) result = result with { Color = color };
+
+            var face = node.GetAttributeValue("face", "");
+            if (face.Contains("monospace", StringComparison.OrdinalIgnoreCase) ||
+                face.Contains("courier", StringComparison.OrdinalIgnoreCase))
+            {
+                result = result with { Monospace = true };
+            }
+        }
+
+        return result;
+    }
+
+    private static bool TryParseFontSize(string value, out double fontSize)
+    {
+        fontSize = 0;
+        var text = value.Trim().ToLowerInvariant();
+        double number;
+        if (text.EndsWith("px", StringComparison.Ordinal))
+        {
+            if (!double.TryParse(text[..^2], out number)) return false;
+        }
+        else if (text.EndsWith("pt", StringComparison.Ordinal))
+        {
+            if (!double.TryParse(text[..^2], out number)) return false;
+            number *= 4d / 3d;
+        }
+        else if (text.EndsWith("rem", StringComparison.Ordinal))
+        {
+            if (!double.TryParse(text[..^3], out number)) return false;
+            number *= 14;
+        }
+        else if (text.EndsWith("em", StringComparison.Ordinal))
+        {
+            if (!double.TryParse(text[..^2], out number)) return false;
+            number *= 14;
+        }
+        else
+        {
+            return false;
+        }
+
+        fontSize = Math.Clamp(number, 10, 28);
+        return true;
+    }
+
+    private static bool IsValidColor(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return false;
+
+        try
+        {
+            Brush.Parse(value.Trim());
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static TextAlignment? GetTextAlignment(HtmlNode node)
+    {
+        var align = node.GetAttributeValue("align", "").Trim();
+        if (align.Length == 0)
+        {
+            var style = node.GetAttributeValue("style", "");
+            foreach (var declaration in style.Split(';', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var separator = declaration.IndexOf(':');
+                if (separator <= 0) continue;
+                if (declaration[..separator].Trim().Equals("text-align", StringComparison.OrdinalIgnoreCase))
+                {
+                    align = declaration[(separator + 1)..]
+                        .Replace("!important", "", StringComparison.OrdinalIgnoreCase)
+                        .Trim();
+                    break;
+                }
+            }
+        }
+
+        return align.ToLowerInvariant() switch
+        {
+            "left" => TextAlignment.Left,
+            "center" => TextAlignment.Center,
+            "right" => TextAlignment.Right,
+            "justify" => TextAlignment.Justify,
+            _ => null,
+        };
+    }
+
+    private static bool IsHidden(HtmlNode node)
+    {
+        if (node.Attributes["hidden"] != null) return true;
+
+        var style = Regex.Replace(node.GetAttributeValue("style", ""), "\\s+", "");
+        return style.Contains("display:none", StringComparison.OrdinalIgnoreCase) ||
+               style.Contains("visibility:hidden", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>解码实体并折叠 HTML 空白（换行、缩进、制表符），避免源码格式影响正文。</summary>
@@ -566,13 +792,24 @@ public static class HtmlToAvaloniaRenderer
     }
 
     private readonly record struct InlineStyle(
-        bool Bold, bool Italic, bool Underline, bool Strikethrough, bool Monospace);
+        bool Bold,
+        bool Italic,
+        bool Underline,
+        bool Strikethrough,
+        bool Monospace,
+        string? Color,
+        double? FontSize);
 
     /// <summary>行内内容写入器：按顺序累积文本，遇到图片/块元素时另起一块。</summary>
     private sealed class FlowWriter(
-        StackPanel panel, double indent, double fontSize, string prefix, bool bold)
+        StackPanel panel,
+        double indent,
+        double fontSize,
+        string prefix,
+        bool bold,
+        TextAlignment? alignment)
     {
-        private TextBlock? _current;
+        private SelectableTextBlock? _current;
         private bool _prefixPending = prefix.Length > 0;
 
         public void AddText(string text, InlineStyle style)
@@ -590,18 +827,28 @@ public static class HtmlToAvaloniaRenderer
         }
 
         /// <summary>在当前行内插入可点击链接，点击后交给系统打开。</summary>
-        public void AddLink(string text, Uri uri)
+        public void AddLink(string text, Uri uri, InlineStyle style)
         {
             var link = new TextBlock
             {
                 Text = text,
-                FontSize = fontSize,
+                FontSize = style.FontSize ?? fontSize,
+                FontFamily = style.Monospace ? MonospaceFont : FontFamily.Default,
+                FontWeight = style.Bold ? FontWeight.Bold : FontWeight.Normal,
+                FontStyle = style.Italic ? FontStyle.Italic : FontStyle.Normal,
                 TextDecorations = TextDecorations.Underline,
                 Cursor = new Cursor(StandardCursorType.Hand),
                 VerticalAlignment = VerticalAlignment.Center,
             };
-            link[!TextBlock.ForegroundProperty] =
-                new DynamicResourceExtension("AccentTextFillColorPrimaryBrush");
+            if (style.Color != null && IsValidColor(style.Color))
+            {
+                link.Foreground = new SolidColorBrush(Color.Parse(style.Color));
+            }
+            else
+            {
+                link[!TextBlock.ForegroundProperty] =
+                    new DynamicResourceExtension("AccentTextFillColorPrimaryBrush");
+            }
             link.PointerPressed += (_, e) =>
             {
                 e.Handled = true;
@@ -622,17 +869,19 @@ public static class HtmlToAvaloniaRenderer
             panel.Children.Add(control);
         }
 
-        private TextBlock EnsureTextBlock()
+        private SelectableTextBlock EnsureTextBlock()
         {
             if (_current != null) return _current;
 
-            var block = new TextBlock
+            var block = new SelectableTextBlock
             {
                 TextWrapping = TextWrapping.Wrap,
                 FontSize = fontSize,
+                LineHeight = Math.Round(fontSize * 1.45, 1),
+                TextAlignment = alignment ?? TextAlignment.Left,
                 Margin = new Thickness(indent, 0, 0, 0),
             };
-            block[!TextBlock.ForegroundProperty] =
+            block[!SelectableTextBlock.ForegroundProperty] =
                 new DynamicResourceExtension("TextFillColorPrimaryBrush");
             panel.Children.Add(block);
             _current = block;
@@ -666,6 +915,11 @@ public static class HtmlToAvaloniaRenderer
                 run.TextDecorations = TextDecorations.Strikethrough;
             }
 
+            if (style.FontSize is { } size) run.FontSize = size;
+            if (style.Color != null && IsValidColor(style.Color))
+            {
+                run.Foreground = new SolidColorBrush(Color.Parse(style.Color));
+            }
             if (style.Monospace) run.FontFamily = MonospaceFont;
             return run;
         }

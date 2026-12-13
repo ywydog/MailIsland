@@ -52,6 +52,8 @@ public partial class CommandLibrarySettingsViewModel : ObservableObject
     /// <summary>行动编辑区绑定的行动组；未选中指令时使用空行动组，避免控件收到空值。</summary>
     public ActionSet SelectedActions => SelectedCommand?.Actions ?? _emptyActions;
 
+    public bool ContactGroupsEnabled => _config.Data.SettingsPages.ContactGroupsPage;
+
     public ObservableCollection<ContactGroupOptionViewModel> GroupOptions { get; } = new();
 
     public ObservableCollection<ContactGroupOptionViewModel> VisibleGroupOptions { get; } = new();
@@ -100,6 +102,7 @@ public partial class CommandLibrarySettingsViewModel : ObservableObject
     /// <summary>重新读取通讯组；从通讯组页回来时也能看到最新的组。</summary>
     public void ReloadGroups()
     {
+        OnPropertyChanged(nameof(ContactGroupsEnabled));
         GroupOptions.Clear();
         foreach (var group in _config.Data.ContactGroups)
         {

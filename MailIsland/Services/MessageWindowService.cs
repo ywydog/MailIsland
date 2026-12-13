@@ -4,6 +4,7 @@ using ClassIsland.Shared;
 using MailIsland.ConfigHandlers;
 using MailIsland.Logic.Config;
 using MailIsland.Logic.Messages;
+using MailIsland.Logic.Shared;
 using MailIsland.Models;
 using MailIsland.Views;
 using Microsoft.Extensions.Logging;
@@ -40,7 +41,7 @@ public sealed class MessageWindowService
     /// <summary>把一封新邮件加入消息窗口队列。</summary>
     public void Enqueue(MailMessage mail, MailAccountSettings account, MailIslandConfigData config)
     {
-        if (!config.MessageWindow.Enabled)
+        if (config.NotificationChannel != NotificationChannelKind.MessageWindow)
         {
             return;
         }

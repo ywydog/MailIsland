@@ -57,6 +57,11 @@ public partial class TestTabPage : SettingsPageBase
         _actionService = IAppHost.GetService<IActionService>();
         _lessons = IAppHost.GetService<ILessonsService>();
         _commandStore.Load();
+        ContactsAndCommandsDebugSection.IsVisible = _config.Data.SettingsPages.ContactGroupsPage;
+        Loaded += (_, _) =>
+        {
+            ContactsAndCommandsDebugSection.IsVisible = _config.Data.SettingsPages.ContactGroupsPage;
+        };
 
         StatusText.Text = "尚未执行测试。";
     }
@@ -527,7 +532,9 @@ public partial class TestTabPage : SettingsPageBase
 
         await RunLocalAsync($"正在执行指令“{command.Name}”…", async () =>
         {
-            var groups = ContactGroupResolver.Resolve(command.GroupIds, _config.Data.ContactGroups);
+            var groups = _config.Data.SettingsPages.ContactGroupsPage
+                ? ContactGroupResolver.Resolve(command.GroupIds, _config.Data.ContactGroups)
+                : new ContactGroupResolution();
             using var scope = CommandExecutionContext.Begin(groups.Members);
             await _actionService.InvokeActionSetAsync(command.Actions, isRevertable: false);
 
@@ -552,7 +559,9 @@ public partial class TestTabPage : SettingsPageBase
         };
 
         var notifyProblems = new List<string>();
-        var groupFilterActive = data.NotifyGroupFilterEnabled && data.NotifyContactGroupIds.Count > 0;
+        var groupFilterActive = data.SettingsPages.ContactGroupsPage &&
+                                data.NotifyGroupFilterEnabled &&
+                                data.NotifyContactGroupIds.Count > 0;
         var notifyGroups = ContactGroupResolver.Resolve(data.NotifyContactGroupIds, data.ContactGroups);
         var senderInNotifyGroup = notifyGroups.Members.Any(member =>
             string.Equals(member.Email, mail.SenderEmail, StringComparison.OrdinalIgnoreCase));
@@ -672,6 +681,12 @@ public partial class TestTabPage : SettingsPageBase
                         continue;
                     }
 
+                    if (!data.SettingsPages.ContactGroupsPage)
+                    {
+                        lines.Add("   通讯组：功能已关闭，执行时不会注入收件人");
+                        continue;
+                    }
+
                     var groups = ContactGroupResolver.Resolve(command.GroupIds, data.ContactGroups);
                     var names = command.GroupIds
                         .Distinct(StringComparer.Ordinal)
@@ -697,6 +712,12 @@ public partial class TestTabPage : SettingsPageBase
         lines.Add("");
 
         lines.Add("【通讯组】");
+        if (!data.SettingsPages.ContactGroupsPage)
+        {
+            lines.Add("· 通讯组功能已在页面注册中关闭，本次不使用通讯组。");
+            return string.Join("\n", lines);
+        }
+
         var allMembers = data.ContactGroups
             .SelectMany(group => group.Members ?? new List<ContactGroupMember>())
             .ToList();

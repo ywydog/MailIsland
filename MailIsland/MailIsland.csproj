@@ -49,5 +49,9 @@
     <None Update="icon.png">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <!-- 关于页离线展示 README；Banner 只放在仓库 docs 目录，不随插件打包 -->
+    <None Include="../README.md" Link="README.md">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
 </Project>

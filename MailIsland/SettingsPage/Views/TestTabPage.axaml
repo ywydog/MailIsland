@@ -47,7 +47,8 @@
                                                  Click="OnTestSyncClick" />
             </controls:FASettingsExpander>
 
-            <controls:FASettingsExpander Header="通讯组与指令库"
+            <controls:FASettingsExpander x:Name="ContactsAndCommandsDebugSection"
+                                         Header="通讯组与指令库"
                                          Description="检查通讯组、指令匹配与通讯组提醒状态">
                 <controls:FASettingsExpanderItem Content="查看通讯组状态"
                                                  IsClickEnabled="True"

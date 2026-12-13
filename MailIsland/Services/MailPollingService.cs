@@ -271,7 +271,8 @@ public sealed class MailPollingService : BackgroundService
             }
         }
 
-        var groupFilterActive = _config.Data.NotifyGroupFilterEnabled &&
+        var groupFilterActive = _config.Data.SettingsPages.ContactGroupsPage &&
+                                _config.Data.NotifyGroupFilterEnabled &&
                                 _config.Data.NotifyContactGroupIds.Count > 0;
         var notifyGroupEmails = groupFilterActive
             ? BuildNotifyGroupEmailSet()
@@ -315,7 +316,8 @@ public sealed class MailPollingService : BackgroundService
     private HashSet<string> BuildNotifyGroupEmailSet()
     {
         var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        if (!_config.Data.NotifyGroupFilterEnabled ||
+        if (!_config.Data.SettingsPages.ContactGroupsPage ||
+            !_config.Data.NotifyGroupFilterEnabled ||
             _config.Data.NotifyContactGroupIds.Count == 0)
         {
             return result;

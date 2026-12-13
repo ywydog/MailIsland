@@ -32,7 +32,9 @@ public class SendMailAction(
             throw new InvalidOperationException("发送邮件：该账号尚未设置授权码。");
         }
 
-        var recipients = CommandRecipientResolver.Resolve(Settings.To, Settings.UseCommandGroups);
+        var recipients = CommandRecipientResolver.Resolve(
+            Settings.To,
+            Settings.UseCommandGroups && config.Data.SettingsPages.ContactGroupsPage);
         if (recipients.InvalidManual.Count > 0)
         {
             throw new InvalidOperationException(

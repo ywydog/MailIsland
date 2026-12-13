@@ -30,7 +30,7 @@ public static class GlobalConstants
     /// <summary>设置页分组 ID（把多个设置页折叠为“邮箱设置”分组）。</summary>
     public const string SettingsGroupId = "mailisland.settings";
 
-    /// <summary>“消息窗口”独立设置页 ID。</summary>
+    /// <summary>“消息窗口”隐藏子页 ID，由“消息提醒”页按钮进入。</summary>
     public const string MessageWindowSettingsPageId = "mailisland.settings.messagewindow";
 
     /// <summary>“通讯组”设置页 ID。</summary>

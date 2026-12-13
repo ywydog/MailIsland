@@ -167,6 +167,14 @@
                         IsVisible="{Binding CanLoadImagesOnce}"
                         Click="OnLoadImagesOnceClick"
                         ToolTip.Tip="仅为这封邮件加载远程图片" />
+                <Button x:Name="OpenInBrowserButton"
+                        Content="浏览器打开"
+                        Click="OnOpenInBrowserClick"
+                        ToolTip.Tip="使用系统浏览器查看完整排版；浏览器会加载远程图片" />
+                <Button x:Name="CopyBodyButton"
+                        Content="复制正文"
+                        Click="OnCopyBodyClick"
+                        ToolTip.Tip="复制当前邮件的纯文本正文" />
             </StackPanel>
             <Border Grid.Row="1"
                     CornerRadius="8"
@@ -180,17 +188,17 @@
                                    FontSize="13"
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                         <StackPanel x:Name="DetailContent" Spacing="8" IsVisible="False">
-                            <TextBlock x:Name="DetailSubject"
-                                       FontSize="18"
-                                       FontWeight="SemiBold"
-                                       TextWrapping="Wrap" />
-                            <TextBlock x:Name="DetailFrom"
-                                       FontSize="13"
-                                       TextWrapping="Wrap"
-                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                            <TextBlock x:Name="DetailDate"
-                                       FontSize="12"
-                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            <SelectableTextBlock x:Name="DetailSubject"
+                                                 FontSize="18"
+                                                 FontWeight="SemiBold"
+                                                 TextWrapping="Wrap" />
+                            <SelectableTextBlock x:Name="DetailFrom"
+                                                 FontSize="13"
+                                                 TextWrapping="Wrap"
+                                                 Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            <SelectableTextBlock x:Name="DetailDate"
+                                                 FontSize="12"
+                                                 Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                             <ContentControl Content="{Binding BodyContent}" />
 
                             <TextBlock x:Name="AttachmentHeader"
@@ -236,10 +244,10 @@
                                                                  VerticalAlignment="Center"
                                                                  ToolTip.Tip="{Binding SavedPath}" />
                                                 </Grid>
-                                                <TextBlock Grid.Column="1"
-                                                           Text="{Binding FileName}"
-                                                           TextTrimming="CharacterEllipsis"
-                                                           VerticalAlignment="Center" />
+                                                <SelectableTextBlock Grid.Column="1"
+                                                                     Text="{Binding FileName}"
+                                                                     TextTrimming="CharacterEllipsis"
+                                                                     VerticalAlignment="Center" />
                                                 <TextBlock Grid.Column="2"
                                                            Text="{Binding SizeDisplay}"
                                                            Margin="8,0,0,0"

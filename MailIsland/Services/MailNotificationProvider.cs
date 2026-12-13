@@ -2,10 +2,12 @@ using ClassIsland.Core.Abstractions.Services.NotificationProviders;
 using ClassIsland.Core.Attributes;
 using ClassIsland.Core.Icons;
 using ClassIsland.Core.Models.Notification;
+using ClassIsland.Platforms.Abstraction;
 using MailIsland.Logic.Config;
 using MailIsland.Logic.Shared;
 using MailIsland.Models;
 using MailIsland.Shared;
+using Microsoft.Extensions.Logging;
 
 namespace MailIsland.Services;
 
@@ -28,10 +30,12 @@ public sealed class MailNotificationProvider : NotificationProviderBase
     private const int MaxOverlayLength = 240;
 
     private readonly MessageWindowService _messageWindow;
+    private readonly ILogger<MailNotificationProvider> _logger;
 
-    public MailNotificationProvider(MessageWindowService messageWindow)
+    public MailNotificationProvider(MessageWindowService messageWindow, ILogger<MailNotificationProvider> logger)
     {
         _messageWindow = messageWindow;
+        _logger = logger;
     }
 
     /// <summary>推送新邮件提醒。</summary>
@@ -42,10 +46,18 @@ public sealed class MailNotificationProvider : NotificationProviderBase
         bool keywordHit,
         string? keyword = null)
     {
-        // 启用消息窗口后完全绕过 ClassIsland 的提醒渠道，只走插件窗口。
-        if (config.MessageWindow.Enabled)
+        // 非 ClassIsland 渠道完全绕过提醒服务。
+        if (config.NotificationChannel == NotificationChannelKind.MessageWindow)
         {
             _messageWindow.Enqueue(mail, account, config);
+            return;
+        }
+
+        if (config.NotificationChannel == NotificationChannelKind.WindowsToast)
+        {
+            _ = ShowWindowsToastAsync(
+                BuildMaskTitle(mail, account, config.MaskContentKind, keywordHit, keyword),
+                BuildOverlayBody(mail, account, config.OverlayContentKind));
             return;
         }
 
@@ -72,7 +84,7 @@ public sealed class MailNotificationProvider : NotificationProviderBase
         if (mails.Count == 0) return;
 
         // 消息窗口模式逐封显示，避免类型与附件归属混淆。
-        if (config.MessageWindow.Enabled)
+        if (config.NotificationChannel == NotificationChannelKind.MessageWindow)
         {
             foreach (var mail in mails)
             {
@@ -83,11 +95,19 @@ public sealed class MailNotificationProvider : NotificationProviderBase
         }
 
         var title = $"{account.DisplayName} 收到 {mails.Count} 封新邮件";
+        var latestMail = mails[^1];
+        if (config.NotificationChannel == NotificationChannelKind.WindowsToast)
+        {
+            _ = ShowWindowsToastAsync(
+                title,
+                BuildOverlayBody(latestMail, account, config.OverlayContentKind));
+            return;
+        }
+
         var mask = NotificationContent.CreateSimpleTextContent(title);
         mask.IsSpeechEnabled = config.NotificationSpeechEnabled;
 
-        var latest = mails[^1];
-        var body = BuildOverlayBody(latest, account, config.OverlayContentKind);
+        var body = BuildOverlayBody(latestMail, account, config.OverlayContentKind);
         if (mails.Count > 1)
         {
             body = $"{body}（共 {mails.Count} 封）";
@@ -101,6 +121,19 @@ public sealed class MailNotificationProvider : NotificationProviderBase
             MaskContent = mask,
             OverlayContent = overlay,
         });
+    }
+
+    /// <summary>通过宿主的 Windows 通知服务显示系统 Toast；失败时只记录日志，不打断收信流程。</summary>
+    private async Task ShowWindowsToastAsync(string title, string body)
+    {
+        try
+        {
+            await PlatformServices.DesktopToastService.ShowToastAsync(title, body);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "显示 Windows 通知失败");
+        }
     }
 
     /// <summary>构建遮罩（标题）文本。</summary>

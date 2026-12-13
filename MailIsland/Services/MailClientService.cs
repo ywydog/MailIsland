@@ -298,6 +298,7 @@ public sealed class MailClientService : IMailClientService
         {
             if (part is not BodyPartBasic basic) continue;
             if (string.IsNullOrWhiteSpace(basic.ContentId)) continue;
+            if (basic.IsAttachment) continue;
             if (!basic.ContentType.MimeType.StartsWith("image/", StringComparison.OrdinalIgnoreCase)) continue;
 
             var contentId = MimeContentId.Normalize(basic.ContentId);
@@ -337,8 +338,9 @@ public sealed class MailClientService : IMailClientService
         {
             index++;
 
-            // 正文内嵌图片（带 Content-ID 的 image/*）已在正文中展示，不再重复列为附件
-            if (part is BodyPartBasic { ContentId: { Length: > 0 } } inline &&
+            // 正文内嵌图片（带 Content-ID 的 image/*）已在正文中展示，不再重复列为附件；
+            // 明确标记为附件的图片仍需出现在附件列表中
+            if (part is BodyPartBasic { ContentId: { Length: > 0 }, IsAttachment: false } inline &&
                 inline.ContentType.MimeType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
             {
                 continue;

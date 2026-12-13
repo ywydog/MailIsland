@@ -25,6 +25,10 @@ public sealed class MailIslandConfigData
     public int PollIntervalMinutes { get; set; } = 5;
     public int MailCountLimit { get; set; } = 50;
     public bool NotifyEnabled { get; set; } = true;
+    /// <summary>新邮件提醒的推送渠道。</summary>
+    public NotificationChannelKind NotificationChannel { get; set; } = NotificationChannelKind.ClassIsland;
+    /// <summary>设置页注册开关。</summary>
+    public MailIslandPageSettings SettingsPages { get; set; } = new();
     /// <summary>是否只提醒指定通讯组成员发来的邮件。</summary>
     public bool NotifyGroupFilterEnabled { get; set; }
     /// <summary>提醒时使用的通讯组 Id。</summary>

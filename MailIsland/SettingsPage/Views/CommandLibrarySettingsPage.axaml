@@ -159,6 +159,7 @@
                         </Expander>
 
                         <Expander Classes="compact stretch-header"
+                                  IsVisible="{Binding ContactGroupsEnabled}"
                                   IsExpanded="True"
                                   Margin="2,2,2,10">
                             <Expander.Header>

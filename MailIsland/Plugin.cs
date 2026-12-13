@@ -77,19 +77,41 @@ public partial class Plugin : PluginBase
         services.AddSettingsPageGroup(Shared.GlobalConstants.SettingsGroupId, FluentIcons.MailRegular, "邮箱设置");
 
         // 注册设置页（多个独立设置页，[Group] 特性自动归入上述分组）
-        services.AddSettingsPage<SettingsPage.Views.AccountTabPage>();
+        var pages = configHandler.Data.SettingsPages;
+        if (pages.AccountPage)
+        {
+            services.AddSettingsPage<SettingsPage.Views.AccountTabPage>();
+        }
+
+        // 收件箱与关于页固定显示，不参与页面注册开关
         services.AddSettingsPage<SettingsPage.Views.MailTabPage>();
-        services.AddSettingsPage<SettingsPage.Views.SentTabPage>();
-        services.AddSettingsPage<SettingsPage.Views.NotifyTabPage>();
-        services.AddSettingsPage<SettingsPage.Views.ContactGroupsSettingsPage>();
-        services.AddSettingsPage<SettingsPage.Views.CommandLibrarySettingsPage>();
+
+        if (pages.SentPage)
+        {
+            services.AddSettingsPage<SettingsPage.Views.SentTabPage>();
+        }
+
+        if (pages.NotifyPage)
+        {
+            services.AddSettingsPage<SettingsPage.Views.NotifyTabPage>();
+        }
+
+        if (pages.ContactGroupsPage)
+        {
+            services.AddSettingsPage<SettingsPage.Views.ContactGroupsSettingsPage>();
+
+            if (pages.CommandLibraryPage)
+            {
+                services.AddSettingsPage<SettingsPage.Views.CommandLibrarySettingsPage>();
+            }
+        }
+
         services.AddSettingsPage<SettingsPage.Views.TestTabPage>();
 
-        // “消息窗口”页面与“消息提醒”“发件箱”同级，默认不注册，启用消息窗口后才出现
-        if (configHandler.Data.MessageWindow.Enabled)
-        {
-            services.AddSettingsPage<SettingsPage.Views.MessageWindowSettingsPage>();
-        }
+        // 消息窗口页改为隐藏子页：不出现在导航中，由“消息提醒”页的按钮进入
+        services.AddSettingsPage<SettingsPage.Views.MessageWindowSettingsPage>();
+
+        services.AddSettingsPage<SettingsPage.Views.AboutSettingsPage>();
 
         // 应用停止时关闭消息窗口并保存配置
         AppBase.Current.AppStopping += (_, _) =>

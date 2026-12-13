@@ -172,7 +172,9 @@ public sealed class CommandRuleService : IHostedService, IDisposable
                 return;
             }
 
-            var groups = ContactGroupResolver.Resolve(command.GroupIds, _config.Data.ContactGroups);
+            var groups = _config.Data.SettingsPages.ContactGroupsPage
+                ? ContactGroupResolver.Resolve(command.GroupIds, _config.Data.ContactGroups)
+                : new ContactGroupResolution();
             if (groups.MissingGroupIds.Count > 0)
             {
                 _logger.LogWarning("指令“{Name}”引用的通讯组已不存在：{Ids}",

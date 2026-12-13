@@ -1,6 +1,7 @@
 using ClassIsland.Shared.Helpers;
 using MailIsland.Logic.Config;
 using MailIsland.Logic.Security;
+using MailIsland.Logic.Shared;
 using MailIsland.Shared;
 using MailIsland.Storage;
 using Microsoft.Extensions.Logging;
@@ -89,8 +90,34 @@ public sealed class MailIslandConfigHandler
             rule.Keyword = Unprotect(rule.Keyword, ref _needsSave);
         }
 
+        data.SettingsPages ??= new MailIslandPageSettings();
+        if (data.SettingsPages.Normalize())
+        {
+            _needsSave = true;
+        }
+
+        if (!data.SettingsPages.ContactGroupsPage && data.NotifyGroupFilterEnabled)
+        {
+            data.NotifyGroupFilterEnabled = false;
+            _needsSave = true;
+        }
+
+        if (!Enum.IsDefined(data.NotificationChannel))
+        {
+            data.NotificationChannel = NotificationChannelKind.ClassIsland;
+            _needsSave = true;
+        }
+
         data.MessageWindow ??= new MessageWindowSettings();
         data.MessageWindow.Normalize();
+        // 旧版只有消息窗口开关，把它迁移到统一的提醒渠道配置
+        if (data.MessageWindow.Enabled && data.NotificationChannel == NotificationChannelKind.ClassIsland)
+        {
+            data.NotificationChannel = NotificationChannelKind.MessageWindow;
+            _needsSave = true;
+        }
+
+        data.MessageWindow.Enabled = data.NotificationChannel == NotificationChannelKind.MessageWindow;
         foreach (var rule in data.MessageWindow.TypeRules)
         {
             rule.SubjectKeyword = Unprotect(rule.SubjectKeyword, ref _needsSave);
@@ -154,6 +181,8 @@ public sealed class MailIslandConfigHandler
         PollIntervalMinutes = Data.PollIntervalMinutes,
         MailCountLimit = Data.MailCountLimit,
         NotifyEnabled = Data.NotifyEnabled,
+        NotificationChannel = Data.NotificationChannel,
+        SettingsPages = Data.SettingsPages.Clone(),
         NotifyGroupFilterEnabled = Data.NotifyGroupFilterEnabled,
         NotifyContactGroupIds = Data.NotifyContactGroupIds.ToList(),
         OverlayContentKind = Data.OverlayContentKind,
@@ -221,6 +250,7 @@ public sealed class MailIslandConfigHandler
     private MessageWindowSettings BuildMessageWindowSnapshot(MessageWindowSettings source)
     {
         var snapshot = source.Clone();
+        snapshot.Enabled = Data.NotificationChannel == NotificationChannelKind.MessageWindow;
         foreach (var rule in snapshot.TypeRules)
         {
             rule.SubjectKeyword = Protect(rule.SubjectKeyword);

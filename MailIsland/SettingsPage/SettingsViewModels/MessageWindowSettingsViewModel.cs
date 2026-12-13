@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using MailIsland.ConfigHandlers;
 using MailIsland.Logic.Config;
+using MailIsland.Logic.Shared;
 
 namespace MailIsland.SettingsPage.SettingsViewModels;
 
@@ -10,6 +11,7 @@ public partial class MessageWindowSettingsViewModel : ObservableObject
 {
     private readonly MailIslandConfigHandler _config;
 
+    [ObservableProperty] private int _notificationChannelIndex;
     [ObservableProperty] private int _displaySeconds;
     [ObservableProperty] private bool _autoScroll;
     [ObservableProperty] private int _windowWidth;
@@ -18,7 +20,7 @@ public partial class MessageWindowSettingsViewModel : ObservableObject
     [ObservableProperty] private bool _downloadAttachmentsOnAcknowledge;
     [ObservableProperty] private bool _speechEnabled;
     [ObservableProperty] private string _defaultSpeechText = "";
-    [ObservableProperty] private string _status = "";
+    [ObservableProperty] private string _status = "修改后会即时保存。";
 
     public MessageWindowSettingsViewModel(MailIslandConfigHandler config)
     {
@@ -26,6 +28,7 @@ public partial class MessageWindowSettingsViewModel : ObservableObject
         var settings = config.Data.MessageWindow;
         settings.Normalize();
 
+        _notificationChannelIndex = (int)config.Data.NotificationChannel;
         _displaySeconds = settings.DisplaySeconds;
         _autoScroll = settings.AutoScroll;
         _windowWidth = settings.WindowWidth;
@@ -40,6 +43,35 @@ public partial class MessageWindowSettingsViewModel : ObservableObject
     }
 
     public ObservableCollection<MessageTypeRuleViewModel> TypeRules { get; }
+
+    public string[] NotificationChannelNames { get; } =
+        ["ClassIsland 提醒（默认）", "消息窗口", "Windows 通知"];
+
+    /// <summary>提醒渠道切换后通知页面显示 Toast。</summary>
+    public event EventHandler<string>? NotificationChannelChanged;
+
+    public string NotificationChannelDescription => NotificationChannelIndex switch
+    {
+        1 => "使用插件自绘的居中消息窗口逐封显示，不经过 ClassIsland 的提醒渠道。",
+        2 => "使用 Windows 系统通知显示新邮件，点击通知不会打开插件窗口。",
+        _ => "使用 ClassIsland 的提醒渠道，继续受 ClassIsland 的提醒特效、音效和置顶设置影响。",
+    };
+
+    partial void OnNotificationChannelIndexChanged(int value)
+    {
+        _config.Data.NotificationChannel = value switch
+        {
+            1 => NotificationChannelKind.MessageWindow,
+            2 => NotificationChannelKind.WindowsToast,
+            _ => NotificationChannelKind.ClassIsland,
+        };
+        _config.Data.MessageWindow.Enabled =
+            _config.Data.NotificationChannel == NotificationChannelKind.MessageWindow;
+        OnPropertyChanged(nameof(NotificationChannelDescription));
+        Save();
+        Status = $"提醒渠道已切换为“{NotificationChannelNames[Math.Clamp(value, 0, 2)]}”。";
+        NotificationChannelChanged?.Invoke(this, Status);
+    }
 
     partial void OnDisplaySecondsChanged(int value)
     {

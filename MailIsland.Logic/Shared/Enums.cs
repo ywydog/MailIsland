@@ -40,3 +40,11 @@ public enum NotificationDisplayMode
     Static,  // 始终静态显示（超长省略）
     Scroll,  // 始终滚动显示
 }
+
+/// <summary>新邮件提醒的推送渠道。</summary>
+public enum NotificationChannelKind
+{
+    ClassIsland,   // 使用 ClassIsland 提醒服务（默认）
+    MessageWindow, // 插件自绘的居中消息窗口
+    WindowsToast,  // Windows 系统通知
+}

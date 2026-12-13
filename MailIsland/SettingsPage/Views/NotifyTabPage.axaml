@@ -12,10 +12,10 @@
     <ScrollViewer>
         <StackPanel Classes="settings-container" Spacing="12">
             <controls:FASettingsExpander Header="新邮件提醒"
-                                       Description="通过 ClassIsland 提醒服务推送新邮件提醒">
+                                       Description="配置提醒开关、显示内容与提醒渠道">
                 <StackPanel Spacing="12">
-                    <TextBlock Text="消息窗口已启用：下方的遮罩标题、正文层显示、显示方式和语音朗读仅对 ClassIsland 原提醒渠道生效。"
-                               IsVisible="{Binding MessageWindowEnabled}"
+                    <TextBlock Text="当前提醒渠道不是 ClassIsland：下方的遮罩标题、正文层显示、显示方式和语音朗读不再生效，请到“消息窗口”页调整渠道。"
+                               IsVisible="{Binding !IsClassIslandChannel}"
                                TextWrapping="Wrap"
                                FontSize="12"
                                Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
@@ -171,6 +171,7 @@
             </ItemsControl>
 
             <controls:FASettingsExpander Header="通讯组提醒"
+                                       IsVisible="{Binding ContactGroupsEnabled}"
                                        Description="按发件人邮箱匹配通讯组成员，仅提醒命中的新邮件">
                 <StackPanel Spacing="10">
                     <StackPanel Orientation="Horizontal" Spacing="8">
@@ -212,20 +213,21 @@
                 </StackPanel>
             </controls:FASettingsExpander>
 
-            <controls:FASettingsExpander Header="提醒增强"
-                                       Description="启用插件自绘的消息窗口后，新邮件提醒不再经过 ClassIsland 提醒渠道。">
-                <controls:FASettingsExpander.Footer>
-                    <ToggleSwitch x:Name="MessageWindowToggle"
-                                  IsChecked="{Binding MessageWindowEnabled, Mode=OneWay}"
-                                  Click="OnMessageWindowToggleClick" />
-                </controls:FASettingsExpander.Footer>
+            <controls:FASettingsExpander Header="提醒渠道"
+                                       Description="查看并切换新邮件的提醒方式；消息窗口的相关参数在独立页面中调整。">
                 <StackPanel Spacing="8">
-                    <TextBlock Text="消息窗口会逐封显示新邮件，居中置顶、不可关闭和最小化；启用或关闭后需要重启 ClassIsland。"
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="当前渠道："
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Text="{Binding NotificationChannelName}"
+                                   FontWeight="SemiBold" />
+                    </StackPanel>
+                    <TextBlock Text="可选 ClassIsland 提醒、插件消息窗口或 Windows 通知。切换后立即生效，不需要重启。"
                                TextWrapping="Wrap"
                                FontSize="12"
                                Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
                     <Button x:Name="OpenMessageWindowSettingsButton"
-                            Content="打开消息窗口设置"
+                            Content="打开消息窗口与提醒渠道设置…"
                             Click="OnOpenMessageWindowSettingsClick" />
                 </StackPanel>
             </controls:FASettingsExpander>

@@ -35,6 +35,12 @@ public static class HtmlSanitizer
 
             // script/style 整体删除（含内容），iframe/object/embed 删除节点但保留子内容文本
             var name = node.Name.ToLowerInvariant();
+            if (IsHidden(node))
+            {
+                node.Remove();
+                continue;
+            }
+
             if (name is "script" or "style")
             {
                 node.Remove();
@@ -57,18 +63,22 @@ public static class HtmlSanitizer
             var href = node.Attributes["href"];
             if (href != null)
             {
-                var val = href.Value.Trim();
+                var val = NormalizeProtocolRelative(href.Value.Trim());
                 if (!IsAllowedUri(val, AllowedHrefSchemes))
                     node.Attributes.Remove("href");
+                else if (val != href.Value)
+                    href.Value = val;
             }
 
             // src 只允许 http/https
             var src = node.Attributes["src"];
             if (src != null)
             {
-                var val = src.Value.Trim();
+                var val = NormalizeProtocolRelative(src.Value.Trim());
                 if (!IsAllowedUri(val, AllowedSrcSchemes))
                     node.Attributes.Remove("src");
+                else if (val != src.Value)
+                    src.Value = val;
             }
         }
 
@@ -95,6 +105,22 @@ public static class HtmlSanitizer
         text = Regex.Replace(text, " *\\n *", "\n");
         text = Regex.Replace(text, "\\n{3,}", "\n\n");
         return text.Trim();
+    }
+
+    /// <summary>把邮件里常见的 //cdn.example.com/a.png 补成 https 地址。</summary>
+    private static string NormalizeProtocolRelative(string value) =>
+        value.StartsWith("//", StringComparison.Ordinal) ? "https:" + value : value;
+
+    private static bool IsHidden(HtmlNode node)
+    {
+        if (node.Attributes["hidden"] != null)
+        {
+            return true;
+        }
+
+        var style = Regex.Replace(node.GetAttributeValue("style", ""), "\\s+", "");
+        return style.Contains("display:none", StringComparison.OrdinalIgnoreCase) ||
+               style.Contains("visibility:hidden", StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool IsAllowedUri(string value, HashSet<string> allowedSchemes)

@@ -52,6 +52,26 @@ public class HtmlSanitizerTests
     }
 
     [Fact]
+    public void NormalizesProtocolRelativeImageAndLink()
+    {
+        var clean = HtmlSanitizer.Sanitize(
+            "<a href=\"//example.com/a\">链接</a><img src=\"//cdn.example.com/a.png\" />");
+
+        Assert.Contains("https://example.com/a", clean);
+        Assert.Contains("https://cdn.example.com/a.png", clean);
+    }
+
+    [Fact]
+    public void RemovesHiddenElements()
+    {
+        var clean = HtmlSanitizer.Sanitize(
+            "<div style=\"display:none\">隐藏</div><p style=\"visibility:hidden\">也隐藏</p><p>正文</p>");
+
+        Assert.DoesNotContain("隐藏", clean);
+        Assert.Contains("正文", clean);
+    }
+
+    [Fact]
     public void RemovesDataImageSource()
     {
         var clean = HtmlSanitizer.Sanitize("<img src=\"data:image/png;base64,AAAA\" />");

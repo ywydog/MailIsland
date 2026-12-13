@@ -11,6 +11,7 @@ namespace MailIsland.Controls.Automation;
 /// <summary>“将摄像头画面发送”行动设置界面。</summary>
 public class SendCameraActionSettingsControl : ActionSettingsControlBase<SendCameraActionSettings>
 {
+    private readonly MailIslandConfigHandler _config;
     private readonly ComboBox _accountCombo;
     private readonly ComboBox _cameraCombo;
     private readonly TextBox _toBox;
@@ -22,8 +23,8 @@ public class SendCameraActionSettingsControl : ActionSettingsControlBase<SendCam
 
     public SendCameraActionSettingsControl()
     {
-        var config = IAppHost.GetService<MailIslandConfigHandler>();
-        var options = config.Data.Accounts
+        _config = IAppHost.GetService<MailIslandConfigHandler>();
+        var options = _config.Data.Accounts
             .Where(account => account.Enabled && !string.IsNullOrWhiteSpace(account.Email))
             .Select(account => new AccountOption(account.Id, $"{account.DisplayName} <{account.Email}>"))
             .ToList();
@@ -64,7 +65,11 @@ public class SendCameraActionSettingsControl : ActionSettingsControlBase<SendCam
         _saveSentCheck = new CheckBox { Content = "发送后保存到“已发送”" };
         _saveSentCheck.IsCheckedChanged += (_, _) => Settings.SaveSentCopy = _saveSentCheck.IsChecked ?? true;
 
-        _useCommandGroupsCheck = new CheckBox { Content = "同时发送给指令所选通讯组" };
+        _useCommandGroupsCheck = new CheckBox
+        {
+            Content = "同时发送给指令所选通讯组",
+            IsVisible = _config.Data.SettingsPages.ContactGroupsPage
+        };
         ToolTip.SetTip(_useCommandGroupsCheck, "仅在指令库触发时生效；普通自动化不受影响。");
         _useCommandGroupsCheck.IsCheckedChanged += (_, _) =>
             Settings.UseCommandGroups = _useCommandGroupsCheck.IsChecked ?? true;
@@ -113,7 +118,8 @@ public class SendCameraActionSettingsControl : ActionSettingsControlBase<SendCam
         _toBox.Text = Settings.To;
         _subjectBox.Text = Settings.Subject;
         _saveSentCheck.IsChecked = Settings.SaveSentCopy;
-        _useCommandGroupsCheck.IsChecked = Settings.UseCommandGroups;
+        _useCommandGroupsCheck.IsChecked =
+            _config.Data.SettingsPages.ContactGroupsPage && Settings.UseCommandGroups;
 
         var options = _accountCombo.Items.OfType<AccountOption>().ToList();
         _accountCombo.SelectedItem = options.FirstOrDefault(option => option.Id == Settings.AccountId)
