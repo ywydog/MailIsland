@@ -46,35 +46,24 @@ public sealed class MailNotificationProvider : NotificationProviderBase
         bool keywordHit,
         string? keyword = null)
     {
-        // 非 ClassIsland 渠道完全绕过提醒服务。
-        if (config.NotificationChannel == NotificationChannelKind.MessageWindow)
-        {
-            _messageWindow.Enqueue(mail, account, config);
-            return;
-        }
-
-        if (config.NotificationChannel == NotificationChannelKind.WindowsToast)
-        {
-            _ = ShowWindowsToastAsync(
-                BuildMaskTitle(mail, account, config.MaskContentKind, keywordHit, keyword),
-                BuildOverlayBody(mail, account, config.OverlayContentKind));
-            return;
-        }
-
-        var mask = NotificationContent.CreateSimpleTextContent(BuildMaskTitle(mail, account, config.MaskContentKind, keywordHit, keyword));
-        mask.IsSpeechEnabled = config.NotificationSpeechEnabled;
-
+        var title = BuildMaskTitle(mail, account, config.MaskContentKind, keywordHit, keyword);
         var body = BuildOverlayBody(mail, account, config.OverlayContentKind);
-        var overlay = BuildOverlayContent(body, config);
-        overlay.IsSpeechEnabled = config.NotificationSpeechEnabled;
 
-        var request = new NotificationRequest
+        foreach (var channel in config.GetNotificationChannels())
         {
-            MaskContent = mask,
-            OverlayContent = overlay,
-        };
-
-        ShowNotification(request);
+            switch (channel)
+            {
+                case NotificationChannelKind.MessageWindow:
+                    _messageWindow.Enqueue(mail, account, config);
+                    break;
+                case NotificationChannelKind.WindowsToast:
+                    _ = ShowWindowsToastAsync(title, body);
+                    break;
+                default:
+                    ShowClassIslandNotification(title, body, config);
+                    break;
+            }
+        }
     }
 
     /// <summary>把同一轮多封新邮件合并为一条提醒。</summary>
@@ -83,35 +72,39 @@ public sealed class MailNotificationProvider : NotificationProviderBase
     {
         if (mails.Count == 0) return;
 
-        // 消息窗口模式逐封显示，避免类型与附件归属混淆。
-        if (config.NotificationChannel == NotificationChannelKind.MessageWindow)
-        {
-            foreach (var mail in mails)
-            {
-                _messageWindow.Enqueue(mail, account, config);
-            }
-
-            return;
-        }
-
+        var channels = config.GetNotificationChannels();
         var title = $"{account.DisplayName} 收到 {mails.Count} 封新邮件";
         var latestMail = mails[^1];
-        if (config.NotificationChannel == NotificationChannelKind.WindowsToast)
-        {
-            _ = ShowWindowsToastAsync(
-                title,
-                BuildOverlayBody(latestMail, account, config.OverlayContentKind));
-            return;
-        }
+        var body = BuildOverlayBody(latestMail, account, config.OverlayContentKind);
 
+        foreach (var channel in channels)
+        {
+            switch (channel)
+            {
+                case NotificationChannelKind.MessageWindow:
+                    // 消息窗口逐封显示，避免类型与附件归属混淆。
+                    foreach (var mail in mails)
+                    {
+                        _messageWindow.Enqueue(mail, account, config);
+                    }
+
+                    break;
+                case NotificationChannelKind.WindowsToast:
+                    _ = ShowWindowsToastAsync(title, body);
+                    break;
+                default:
+                    var summaryBody = mails.Count > 1 ? $"{body}（共 {mails.Count} 封）" : body;
+                    ShowClassIslandNotification(title, summaryBody, config);
+                    break;
+            }
+        }
+    }
+
+    /// <summary>通过 ClassIsland 提醒服务显示一条提醒。</summary>
+    private void ShowClassIslandNotification(string title, string body, MailIslandConfigData config)
+    {
         var mask = NotificationContent.CreateSimpleTextContent(title);
         mask.IsSpeechEnabled = config.NotificationSpeechEnabled;
-
-        var body = BuildOverlayBody(latestMail, account, config.OverlayContentKind);
-        if (mails.Count > 1)
-        {
-            body = $"{body}（共 {mails.Count} 封）";
-        }
 
         var overlay = BuildOverlayContent(body, config);
         overlay.IsSpeechEnabled = config.NotificationSpeechEnabled;

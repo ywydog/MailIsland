@@ -41,7 +41,7 @@ public enum NotificationDisplayMode
     Scroll,  // 始终滚动显示
 }
 
-/// <summary>新邮件提醒的推送渠道。</summary>
+/// <summary>新邮件提醒的推送渠道，可同时启用多个。</summary>
 public enum NotificationChannelKind
 {
     ClassIsland,   // 使用 ClassIsland 提醒服务（默认）

@@ -45,17 +45,24 @@ public partial class AboutSettingsPage : SettingsPageBase
 
     private async void OnLoaded(object? sender, RoutedEventArgs e)
     {
-        ViewModel.PageSettingsSaved -= OnPageSettingsSaved;
-        ViewModel.PageSettingsSaved += OnPageSettingsSaved;
         await LoadBannerAsync();
     }
 
     private void OnUnloaded(object? sender, RoutedEventArgs e)
     {
-        ViewModel.PageSettingsSaved -= OnPageSettingsSaved;
         BannerImage.Source = null;
         _banner?.Dispose();
         _banner = null;
+    }
+
+    private void OnManagePagesClick(object? sender, RoutedEventArgs e) => ViewModel.OpenPageDrawer();
+
+    private void OnClosePageDrawerClick(object? sender, RoutedEventArgs e) => ViewModel.ClosePageDrawer();
+
+    private void OnApplyPageDrawerClick(object? sender, RoutedEventArgs e)
+    {
+        ViewModel.ApplyPageSettings();
+        RequestRestart();
     }
 
     private async Task LoadBannerAsync()
@@ -164,18 +171,6 @@ public partial class AboutSettingsPage : SettingsPageBase
                 Severity = FAInfoBarSeverity.Error
             });
         }
-    }
-
-    private void OnRestartClick(object? sender, RoutedEventArgs e) => RequestRestart();
-
-    private void OnPageSettingsSaved(object? sender, bool success)
-    {
-        this.ShowToast(new ToastMessage(success
-            ? "页面注册已保存，重启 ClassIsland 后生效。"
-            : "页面注册保存失败，请检查配置文件权限或磁盘空间。")
-        {
-            Severity = success ? FAInfoBarSeverity.Success : FAInfoBarSeverity.Error
-        });
     }
 
     private static void OpenUrl(string url)

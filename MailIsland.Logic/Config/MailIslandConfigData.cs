@@ -25,8 +25,10 @@ public sealed class MailIslandConfigData
     public int PollIntervalMinutes { get; set; } = 5;
     public int MailCountLimit { get; set; } = 50;
     public bool NotifyEnabled { get; set; } = true;
-    /// <summary>新邮件提醒的推送渠道。</summary>
+    /// <summary>新邮件提醒的推送渠道（旧版单渠道字段，仅用于兼容与降级）。</summary>
     public NotificationChannelKind NotificationChannel { get; set; } = NotificationChannelKind.ClassIsland;
+    /// <summary>新邮件提醒的推送渠道，可同时启用多个。</summary>
+    public List<NotificationChannelKind> NotificationChannels { get; set; } = new();
     /// <summary>设置页注册开关。</summary>
     public MailIslandPageSettings SettingsPages { get; set; } = new();
     /// <summary>是否只提醒指定通讯组成员发来的邮件。</summary>
@@ -66,6 +68,44 @@ public sealed class MailIslandConfigData
     public string QuietHoursStart { get; set; } = "21:00";
     /// <summary>旧版单时段结束时间，仅用于迁移。</summary>
     public string QuietHoursEnd { get; set; } = "07:00";
+
+    /// <summary>获取当前启用的提醒渠道；配置异常时至少回退到 ClassIsland。</summary>
+    public IReadOnlyList<NotificationChannelKind> GetNotificationChannels()
+    {
+        var channels = (NotificationChannels ?? new List<NotificationChannelKind>())
+            .Where(channel => Enum.IsDefined(channel))
+            .Distinct()
+            .ToList();
+
+        if (channels.Count == 0 && Enum.IsDefined(NotificationChannel))
+        {
+            channels.Add(NotificationChannel);
+        }
+
+        if (channels.Count == 0)
+        {
+            channels.Add(NotificationChannelKind.ClassIsland);
+        }
+
+        return channels;
+    }
+
+    /// <summary>
+    /// 规范化提醒渠道：去重、过滤非法值、至少保留一个渠道，
+    /// 并同步旧版单渠道字段以便降级使用。
+    /// </summary>
+    public bool NormalizeNotificationChannels()
+    {
+        var original = NotificationChannels;
+        var channels = GetNotificationChannels().ToList();
+        var changed = original is null
+                      || !original.SequenceEqual(channels)
+                      || NotificationChannel != channels[0];
+
+        NotificationChannels = channels;
+        NotificationChannel = channels[0];
+        return changed;
+    }
 }
 
 /// <summary>账号设置。</summary>

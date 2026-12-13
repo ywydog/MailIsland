@@ -108,16 +108,25 @@ public sealed class MailIslandConfigHandler
             _needsSave = true;
         }
 
+        data.NotificationChannels ??= new List<NotificationChannelKind>();
         data.MessageWindow ??= new MessageWindowSettings();
         data.MessageWindow.Normalize();
         // 旧版只有消息窗口开关，把它迁移到统一的提醒渠道配置
-        if (data.MessageWindow.Enabled && data.NotificationChannel == NotificationChannelKind.ClassIsland)
+        if (data.NotificationChannels.Count == 0 &&
+            data.MessageWindow.Enabled &&
+            data.NotificationChannel == NotificationChannelKind.ClassIsland)
         {
             data.NotificationChannel = NotificationChannelKind.MessageWindow;
             _needsSave = true;
         }
 
-        data.MessageWindow.Enabled = data.NotificationChannel == NotificationChannelKind.MessageWindow;
+        if (data.NormalizeNotificationChannels())
+        {
+            _needsSave = true;
+        }
+
+        data.MessageWindow.Enabled =
+            data.GetNotificationChannels().Contains(NotificationChannelKind.MessageWindow);
         foreach (var rule in data.MessageWindow.TypeRules)
         {
             rule.SubjectKeyword = Unprotect(rule.SubjectKeyword, ref _needsSave);
@@ -182,6 +191,7 @@ public sealed class MailIslandConfigHandler
         MailCountLimit = Data.MailCountLimit,
         NotifyEnabled = Data.NotifyEnabled,
         NotificationChannel = Data.NotificationChannel,
+        NotificationChannels = Data.GetNotificationChannels().ToList(),
         SettingsPages = Data.SettingsPages.Clone(),
         NotifyGroupFilterEnabled = Data.NotifyGroupFilterEnabled,
         NotifyContactGroupIds = Data.NotifyContactGroupIds.ToList(),
@@ -250,7 +260,7 @@ public sealed class MailIslandConfigHandler
     private MessageWindowSettings BuildMessageWindowSnapshot(MessageWindowSettings source)
     {
         var snapshot = source.Clone();
-        snapshot.Enabled = Data.NotificationChannel == NotificationChannelKind.MessageWindow;
+        snapshot.Enabled = Data.GetNotificationChannels().Contains(NotificationChannelKind.MessageWindow);
         foreach (var rule in snapshot.TypeRules)
         {
             rule.SubjectKeyword = Protect(rule.SubjectKeyword);

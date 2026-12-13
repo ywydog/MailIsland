@@ -89,17 +89,18 @@ public partial class NotifyTabViewModel : ObservableObject
 
     public Array MatchScopes => Enum.GetValues(typeof(KeywordMatchScope));
 
-    /// <summary>当前提醒渠道名称。</summary>
-    public string NotificationChannelName => _config.Data.NotificationChannel switch
-    {
-        NotificationChannelKind.MessageWindow => "消息窗口",
-        NotificationChannelKind.WindowsToast => "Windows 通知",
-        _ => "ClassIsland 提醒",
-    };
+    /// <summary>当前启用的提醒渠道名称。</summary>
+    public string NotificationChannelSummary =>
+        string.Join("、", _config.Data.GetNotificationChannels().Select(channel => channel switch
+        {
+            NotificationChannelKind.MessageWindow => "消息窗口",
+            NotificationChannelKind.WindowsToast => "Windows 通知",
+            _ => "ClassIsland 提醒",
+        }));
 
-    /// <summary>只有 ClassIsland 渠道会使用遮罩、正文层和语音朗读设置。</summary>
+    /// <summary>只有启用 ClassIsland 渠道时，遮罩、正文层和语音朗读才会生效。</summary>
     public bool IsClassIslandChannel =>
-        _config.Data.NotificationChannel == NotificationChannelKind.ClassIsland;
+        _config.Data.GetNotificationChannels().Contains(NotificationChannelKind.ClassIsland);
 
     /// <summary>通讯组页面关闭后，提醒页不再显示通讯组过滤。</summary>
     public bool ContactGroupsEnabled => _config.Data.SettingsPages.ContactGroupsPage;
@@ -219,7 +220,7 @@ public partial class NotifyTabViewModel : ObservableObject
     /// <summary>页面重新显示时刷新渠道与通讯组开关等外部状态。</summary>
     public void RefreshDynamicState()
     {
-        OnPropertyChanged(nameof(NotificationChannelName));
+        OnPropertyChanged(nameof(NotificationChannelSummary));
         OnPropertyChanged(nameof(IsClassIslandChannel));
         OnPropertyChanged(nameof(ContactGroupsEnabled));
         ReloadNotifyGroups();

@@ -41,7 +41,7 @@ public sealed class MessageWindowService
     /// <summary>把一封新邮件加入消息窗口队列。</summary>
     public void Enqueue(MailMessage mail, MailAccountSettings account, MailIslandConfigData config)
     {
-        if (config.NotificationChannel != NotificationChannelKind.MessageWindow)
+        if (!config.GetNotificationChannels().Contains(NotificationChannelKind.MessageWindow))
         {
             return;
         }

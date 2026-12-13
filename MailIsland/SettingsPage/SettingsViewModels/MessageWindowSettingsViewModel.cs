@@ -11,7 +11,9 @@ public partial class MessageWindowSettingsViewModel : ObservableObject
 {
     private readonly MailIslandConfigHandler _config;
 
-    [ObservableProperty] private int _notificationChannelIndex;
+    [ObservableProperty] private bool _classIslandChannelEnabled;
+    [ObservableProperty] private bool _messageWindowChannelEnabled;
+    [ObservableProperty] private bool _windowsToastChannelEnabled;
     [ObservableProperty] private int _displaySeconds;
     [ObservableProperty] private bool _autoScroll;
     [ObservableProperty] private int _windowWidth;
@@ -28,7 +30,10 @@ public partial class MessageWindowSettingsViewModel : ObservableObject
         var settings = config.Data.MessageWindow;
         settings.Normalize();
 
-        _notificationChannelIndex = (int)config.Data.NotificationChannel;
+        var channels = config.Data.GetNotificationChannels();
+        _classIslandChannelEnabled = channels.Contains(NotificationChannelKind.ClassIsland);
+        _messageWindowChannelEnabled = channels.Contains(NotificationChannelKind.MessageWindow);
+        _windowsToastChannelEnabled = channels.Contains(NotificationChannelKind.WindowsToast);
         _displaySeconds = settings.DisplaySeconds;
         _autoScroll = settings.AutoScroll;
         _windowWidth = settings.WindowWidth;
@@ -44,34 +49,120 @@ public partial class MessageWindowSettingsViewModel : ObservableObject
 
     public ObservableCollection<MessageTypeRuleViewModel> TypeRules { get; }
 
-    public string[] NotificationChannelNames { get; } =
-        ["ClassIsland 提醒（默认）", "消息窗口", "Windows 通知"];
-
     /// <summary>提醒渠道切换后通知页面显示 Toast。</summary>
     public event EventHandler<string>? NotificationChannelChanged;
 
-    public string NotificationChannelDescription => NotificationChannelIndex switch
-    {
-        1 => "使用插件自绘的居中消息窗口逐封显示，不经过 ClassIsland 的提醒渠道。",
-        2 => "使用 Windows 系统通知显示新邮件，点击通知不会打开插件窗口。",
-        _ => "使用 ClassIsland 的提醒渠道，继续受 ClassIsland 的提醒特效、音效和置顶设置影响。",
-    };
+    public string NotificationChannelSummary =>
+        string.Join("、", GetSelectedChannels().Select(GetChannelName));
 
-    partial void OnNotificationChannelIndexChanged(int value)
+    public string NotificationChannelDescription => ClassIslandChannelEnabled
+        ? "已启用 ClassIsland 提醒：下方的遮罩标题、正文层显示、显示方式和语音朗读会作用于 ClassIsland 渠道。"
+        : "未启用 ClassIsland 提醒：下方的遮罩标题、正文层显示、显示方式和语音朗读不会生效。";
+
+    private bool _syncingChannels;
+
+    partial void OnClassIslandChannelEnabledChanged(bool value) =>
+        SetChannel(NotificationChannelKind.ClassIsland, value);
+
+    partial void OnMessageWindowChannelEnabledChanged(bool value) =>
+        SetChannel(NotificationChannelKind.MessageWindow, value);
+
+    partial void OnWindowsToastChannelEnabledChanged(bool value) =>
+        SetChannel(NotificationChannelKind.WindowsToast, value);
+
+    /// <summary>更新单个提醒渠道的启用状态；至少保留一个渠道。</summary>
+    private void SetChannel(NotificationChannelKind kind, bool enabled)
     {
-        _config.Data.NotificationChannel = value switch
+        if (_syncingChannels)
         {
-            1 => NotificationChannelKind.MessageWindow,
-            2 => NotificationChannelKind.WindowsToast,
-            _ => NotificationChannelKind.ClassIsland,
-        };
+            return;
+        }
+
+        var channels = _config.Data.GetNotificationChannels().ToList();
+        if (enabled)
+        {
+            if (channels.Contains(kind))
+            {
+                return;
+            }
+
+            channels.Add(kind);
+        }
+        else
+        {
+            channels.Remove(kind);
+            if (channels.Count == 0)
+            {
+                _syncingChannels = true;
+                SetChannelOption(kind, true);
+                _syncingChannels = false;
+                Status = "至少需要保留一个提醒渠道。";
+                return;
+            }
+        }
+
+        ApplyChannels(channels);
+    }
+
+    private void ApplyChannels(IReadOnlyCollection<NotificationChannelKind> channels)
+    {
+        var ordered = new[]
+        {
+            NotificationChannelKind.ClassIsland,
+            NotificationChannelKind.MessageWindow,
+            NotificationChannelKind.WindowsToast,
+        }.Where(channels.Contains).ToList();
+
+        _syncingChannels = true;
+        ClassIslandChannelEnabled = ordered.Contains(NotificationChannelKind.ClassIsland);
+        MessageWindowChannelEnabled = ordered.Contains(NotificationChannelKind.MessageWindow);
+        WindowsToastChannelEnabled = ordered.Contains(NotificationChannelKind.WindowsToast);
+        _syncingChannels = false;
+
+        _config.Data.NotificationChannels = ordered;
+        // 同步旧版单渠道字段，保证降级到旧版本时仍有一个可用渠道。
+        _config.Data.NotificationChannel = ordered[0];
         _config.Data.MessageWindow.Enabled =
-            _config.Data.NotificationChannel == NotificationChannelKind.MessageWindow;
+            ordered.Contains(NotificationChannelKind.MessageWindow);
+
+        OnPropertyChanged(nameof(NotificationChannelSummary));
         OnPropertyChanged(nameof(NotificationChannelDescription));
         Save();
-        Status = $"提醒渠道已切换为“{NotificationChannelNames[Math.Clamp(value, 0, 2)]}”。";
+        Status = $"提醒渠道已更新为：{NotificationChannelSummary}。";
         NotificationChannelChanged?.Invoke(this, Status);
     }
+
+    private void SetChannelOption(NotificationChannelKind kind, bool value)
+    {
+        switch (kind)
+        {
+            case NotificationChannelKind.MessageWindow:
+                MessageWindowChannelEnabled = value;
+                break;
+            case NotificationChannelKind.WindowsToast:
+                WindowsToastChannelEnabled = value;
+                break;
+            default:
+                ClassIslandChannelEnabled = value;
+                break;
+        }
+    }
+
+    private IReadOnlyList<NotificationChannelKind> GetSelectedChannels()
+    {
+        var channels = new List<NotificationChannelKind>();
+        if (ClassIslandChannelEnabled) channels.Add(NotificationChannelKind.ClassIsland);
+        if (MessageWindowChannelEnabled) channels.Add(NotificationChannelKind.MessageWindow);
+        if (WindowsToastChannelEnabled) channels.Add(NotificationChannelKind.WindowsToast);
+        return channels;
+    }
+
+    private static string GetChannelName(NotificationChannelKind channel) => channel switch
+    {
+        NotificationChannelKind.MessageWindow => "消息窗口",
+        NotificationChannelKind.WindowsToast => "Windows 通知",
+        _ => "ClassIsland 提醒",
+    };
 
     partial void OnDisplaySecondsChanged(int value)
     {

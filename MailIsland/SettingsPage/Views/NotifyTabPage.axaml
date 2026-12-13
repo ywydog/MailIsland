@@ -14,7 +14,7 @@
             <controls:FASettingsExpander Header="新邮件提醒"
                                        Description="配置提醒开关、显示内容与提醒渠道">
                 <StackPanel Spacing="12">
-                    <TextBlock Text="当前提醒渠道不是 ClassIsland：下方的遮罩标题、正文层显示、显示方式和语音朗读不再生效，请到“消息窗口”页调整渠道。"
+                    <TextBlock Text="当前未启用 ClassIsland 提醒：下方的遮罩标题、正文层显示、显示方式和语音朗读不会生效；可在“消息窗口”页同时勾选多个提醒渠道。"
                                IsVisible="{Binding !IsClassIslandChannel}"
                                TextWrapping="Wrap"
                                FontSize="12"
@@ -214,15 +214,16 @@
             </controls:FASettingsExpander>
 
             <controls:FASettingsExpander Header="提醒渠道"
-                                       Description="查看并切换新邮件的提醒方式；消息窗口的相关参数在独立页面中调整。">
+                                       Description="查看并调整新邮件的提醒方式；消息窗口的相关参数在独立页面中调整。">
                 <StackPanel Spacing="8">
                     <StackPanel Orientation="Horizontal" Spacing="6">
-                        <TextBlock Text="当前渠道："
+                        <TextBlock Text="当前启用："
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                        <TextBlock Text="{Binding NotificationChannelName}"
-                                   FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding NotificationChannelSummary}"
+                                   FontWeight="SemiBold"
+                                   TextWrapping="Wrap" />
                     </StackPanel>
-                    <TextBlock Text="可选 ClassIsland 提醒、插件消息窗口或 Windows 通知。切换后立即生效，不需要重启。"
+                    <TextBlock Text="可同时启用 ClassIsland 提醒、插件消息窗口和 Windows 通知。调整后立即生效，不需要重启。"
                                TextWrapping="Wrap"
                                FontSize="12"
                                Foreground="{DynamicResource TextFillColorTertiaryBrush}" />

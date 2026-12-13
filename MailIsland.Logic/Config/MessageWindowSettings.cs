@@ -14,7 +14,7 @@ public sealed class MessageWindowSettings
     public const int DefaultDisplaySeconds = 15;
     public const string DefaultAcknowledgeText = "收到";
 
-    /// <summary>旧版消息窗口开关，仅用于迁移；实际提醒渠道由 <see cref="MailIslandConfigData.NotificationChannel"/> 决定。</summary>
+    /// <summary>旧版消息窗口开关，仅用于迁移；实际提醒渠道由 <see cref="MailIslandConfigData.NotificationChannels"/> 决定。</summary>
     public bool Enabled { get; set; }
 
     /// <summary>正文无需滚动时的停留秒数；长正文在滚动结束后开始倒计时。</summary>

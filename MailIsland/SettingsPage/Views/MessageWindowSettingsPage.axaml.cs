@@ -14,7 +14,7 @@ using MailIsland.Shared;
 
 namespace MailIsland.SettingsPage.Views;
 
-/// <summary>“消息窗口”独立设置页，与“消息提醒”“发件箱”同级，仅在启用消息窗口后由插件注册。</summary>
+/// <summary>“消息窗口”隐藏设置页，由消息提醒页的入口打开，不直接出现在设置导航中。</summary>
 [Group(GlobalConstants.SettingsGroupId)]
 [SettingsPageInfo(GlobalConstants.MessageWindowSettingsPageId, "消息窗口", FluentIcons.MailAlertRegular,
     FluentIcons.MailAlertRegular, true)]

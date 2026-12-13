@@ -6,215 +6,218 @@
                      xmlns:controls="clr-namespace:FluentAvalonia.UI.Controls;assembly=FluentAvalonia"
                      xmlns:icons="clr-namespace:ClassIsland.Core.Icons;assembly=ClassIsland.Core">
 
-    <ciControls:StickyScrollViewer CollapsedHeight="58">
-        <ciControls:StickyScrollViewer.HeaderContent>
-            <Grid>
-                <Panel x:Name="BannerPanel"
-                       MaxHeight="300"
-                       Background="#020A10"
-                       Opacity="{Binding $self.(ciControls:StickyScrollViewer.HeaderFadingOpacity)}">
-                    <Panel.OpacityMask>
-                        <LinearGradientBrush StartPoint="0%, 0%" EndPoint="0%, 100%">
-                            <GradientStop Color="#FFFFFFFF" Offset="0" />
-                            <GradientStop Color="#FFFFFFFF" Offset="0.75" />
-                            <GradientStop Color="#00FFFFFF" Offset="0.92" />
-                        </LinearGradientBrush>
-                    </Panel.OpacityMask>
-                    <Image x:Name="BannerImage"
-                           Stretch="Uniform"
-                           HorizontalAlignment="Center"
-                           VerticalAlignment="Top"
-                           MaxWidth="{StaticResource SettingsContainerWidth}" />
-                </Panel>
-
-                <Border Margin="12,16,18,0"
-                        MaxWidth="{StaticResource SettingsContainerWidth}">
-                    <TextBlock Text="关于 MailIsland"
-                               FontWeight="Normal"
-                               VerticalAlignment="Bottom"
-                               Theme="{StaticResource TitleTextBlockStyle}"
-                               Margin="0,8" />
-                </Border>
-            </Grid>
-        </ciControls:StickyScrollViewer.HeaderContent>
-
-        <StackPanel Classes="settings-container animated-intro" Spacing="12">
-            <Border ClipToBounds="True"
-                    CornerRadius="8"
-                    Background="{DynamicResource LayerFillColorDefaultBrush}">
-                <Grid Margin="16" ColumnDefinitions="Auto,*,Auto">
-                    <Image Grid.Column="0"
-                           x:Name="PluginIcon"
-                           Width="56"
-                           Height="56"
-                           Margin="0,0,14,0"
-                           VerticalAlignment="Center"
-                           Stretch="Uniform" />
-
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                        <TextBlock>
-                            <Run Text="MailIsland " FontSize="24" />
-                            <Run Text="{Binding Version}" />
-                            <Run Text=" · " />
-                            <Run Text="{Binding Author}" />
-                        </TextBlock>
-                        <TextBlock Text="{Binding Copyright}"
-                                   FontSize="12"
-                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                        <TextBlock Text="{Binding LicenseText}"
-                                   FontSize="11"
-                                   Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
-                    </StackPanel>
-
-                    <Button Grid.Column="2"
-                            Content="GitHub 仓库"
-                            VerticalAlignment="Top"
-                            Tag="https://github.com/ywydog/MailIsland"
-                            Click="OnLinkClick" />
+    <ci:DrawerHost x:Name="PageDrawerHost"
+                   DrawerPlacement="Right"
+                   IsDrawerOpen="{Binding IsPageDrawerOpen, Mode=TwoWay}">
+        <ci:DrawerHost.DrawerContent>
+            <Grid Width="500"
+                  Background="{DynamicResource LayerFillColorDefaultBrush}"
+                  RowDefinitions="Auto,Auto,Auto,*,Auto">
+                <Grid Grid.Row="0"
+                      Height="44"
+                      ColumnDefinitions="*,Auto"
+                      Margin="16,0,12,0">
+                    <TextBlock Grid.Column="0"
+                               Text="启用页面选项…"
+                               Theme="{StaticResource SubtitleTextBlockStyle}"
+                               VerticalAlignment="Center" />
+                    <Button Grid.Column="1"
+                            Content="关闭"
+                            Theme="{StaticResource TransparentButton}"
+                            Click="OnClosePageDrawerClick" />
                 </Grid>
-            </Border>
 
-            <controls:FASettingsExpander Header="友情链接"
-                                       Description="相关项目与参考实现">
-                <StackPanel Spacing="8">
-                    <TextBlock Text="MailIsland 是社区制作的 ClassIsland 邮箱插件，以下项目提供了实现参考或生态支持。"
-                               TextWrapping="Wrap"
-                               FontSize="12"
-                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <Button Content="SystemTools"
-                                Tag="https://github.com/Programmer-MrWang/SystemTools"
-                                Click="OnLinkClick" />
-                        <Button Content="Thunderbird for Android"
-                                Tag="https://github.com/thunderbird/thunderbird-android"
-                                Click="OnLinkClick" />
-                    </StackPanel>
+                <TextBox Grid.Row="1"
+                         Margin="16,0,16,8"
+                         Text="{Binding PageSearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                         PlaceholderText="搜索页面…" />
+
+                <Border Grid.Row="2"
+                        Margin="16,0,16,12"
+                        Padding="12,0"
+                        Height="40"
+                        Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
+                        BorderBrush="{DynamicResource SystemFillColorCautionBrush}"
+                        BorderThickness="1"
+                        CornerRadius="4">
+                    <TextBlock Text="改变页面注册后请点击“应用并重启”以应用您的设置"
+                               FontSize="13"
+                               VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis"
+                               Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                </Border>
+
+                <Grid Grid.Row="3" Margin="16,0,16,0">
+                    <ScrollViewer>
+                        <ItemsControl ItemsSource="{Binding VisiblePageOptions}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Margin="0,3"
+                                            Padding="12,8"
+                                            CornerRadius="6"
+                                            Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <StackPanel Grid.Column="0" Spacing="1">
+                                                <TextBlock Text="{Binding Name}" FontWeight="Medium" />
+                                                <TextBlock Text="{Binding Description}"
+                                                           FontSize="11"
+                                                           TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                                            </StackPanel>
+                                            <ToggleSwitch Grid.Column="1"
+                                                          VerticalAlignment="Center"
+                                                          IsChecked="{Binding IsEnabled, Mode=TwoWay}"
+                                                          IsEnabled="{Binding CanToggle}"
+                                                          OnContent=""
+                                                          OffContent="" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+
+                    <TextBlock Text="找不到页面。"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                               IsVisible="{Binding IsPageSearchEmpty}" />
+                </Grid>
+
+                <StackPanel Grid.Row="4"
+                            Orientation="Horizontal"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            Spacing="8"
+                            Margin="16,12">
+                    <Button Content="取消"
+                            Click="OnClosePageDrawerClick" />
+                    <Button Content="应用并重启"
+                            Classes="accent"
+                            Click="OnApplyPageDrawerClick" />
                 </StackPanel>
-            </controls:FASettingsExpander>
+            </Grid>
+        </ci:DrawerHost.DrawerContent>
 
-            <controls:FASettingsExpander Header="页面注册"
-                                       Description="选择要在 ClassIsland 设置中显示的插件页面；收件箱与关于页固定显示。">
-                <StackPanel Spacing="10">
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" Spacing="1">
-                            <TextBlock Text="收件箱" FontWeight="Medium" />
-                            <TextBlock Text="固定显示，不可关闭。" FontSize="11"
-                                       Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
-                        </StackPanel>
-                        <ToggleSwitch Grid.Column="1"
-                                      IsChecked="True"
-                                      IsEnabled="False"
-                                      OnContent=""
-                                      OffContent="" />
-                    </Grid>
+        <ciControls:StickyScrollViewer CollapsedHeight="58">
+            <ciControls:StickyScrollViewer.HeaderContent>
+                <Grid>
+                    <Panel x:Name="BannerPanel"
+                           MaxHeight="300"
+                           Background="#020A10"
+                           Opacity="{Binding $self.(ciControls:StickyScrollViewer.HeaderFadingOpacity)}">
+                        <Panel.OpacityMask>
+                            <LinearGradientBrush StartPoint="0%, 0%" EndPoint="0%, 100%">
+                                <GradientStop Color="#FFFFFFFF" Offset="0" />
+                                <GradientStop Color="#FFFFFFFF" Offset="0.75" />
+                                <GradientStop Color="#00FFFFFF" Offset="0.92" />
+                            </LinearGradientBrush>
+                        </Panel.OpacityMask>
+                        <Image x:Name="BannerImage"
+                               Stretch="Uniform"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Top"
+                               MaxWidth="{StaticResource SettingsContainerWidth}" />
+                    </Panel>
 
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" Spacing="1">
-                            <TextBlock Text="账号" FontWeight="Medium" />
-                            <TextBlock Text="管理邮箱账号、授权码与连接预设。" FontSize="11"
-                                       Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
-                        </StackPanel>
-                        <ToggleSwitch Grid.Column="1"
-                                      IsChecked="{Binding AccountPageEnabled, Mode=TwoWay}"
-                                      OnContent=""
-                                      OffContent="" />
-                    </Grid>
+                    <Border Margin="12,16,18,0"
+                            MaxWidth="{StaticResource SettingsContainerWidth}">
+                        <TextBlock Text="关于 MailIsland"
+                                   FontWeight="Normal"
+                                   VerticalAlignment="Bottom"
+                                   Theme="{StaticResource TitleTextBlockStyle}"
+                                   Margin="0,8" />
+                    </Border>
+                </Grid>
+            </ciControls:StickyScrollViewer.HeaderContent>
 
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" Spacing="1">
-                            <TextBlock Text="发件箱" FontWeight="Medium" />
-                            <TextBlock Text="浏览已发送邮件与写新邮件。" FontSize="11"
-                                       Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
-                        </StackPanel>
-                        <ToggleSwitch Grid.Column="1"
-                                      IsChecked="{Binding SentPageEnabled, Mode=TwoWay}"
-                                      OnContent=""
-                                      OffContent="" />
-                    </Grid>
+            <StackPanel Classes="settings-container animated-intro" Spacing="12">
+                <Border ClipToBounds="True"
+                        CornerRadius="8"
+                        Background="{DynamicResource LayerFillColorDefaultBrush}">
+                    <Grid Margin="16" ColumnDefinitions="Auto,*,Auto">
+                        <Image Grid.Column="0"
+                               x:Name="PluginIcon"
+                               Width="56"
+                               Height="56"
+                               Margin="0,0,14,0"
+                               VerticalAlignment="Center"
+                               Stretch="Uniform" />
 
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" Spacing="1">
-                            <TextBlock Text="消息提醒" FontWeight="Medium" />
-                            <TextBlock Text="关键词、免打扰与提醒渠道入口。" FontSize="11"
-                                       Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
-                        </StackPanel>
-                        <ToggleSwitch Grid.Column="1"
-                                      IsChecked="{Binding NotifyPageEnabled, Mode=TwoWay}"
-                                      OnContent=""
-                                      OffContent="" />
-                    </Grid>
-
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" Spacing="1">
-                            <TextBlock Text="通讯组" FontWeight="Medium" />
-                            <TextBlock Text="按组管理收件人，供指令库和通讯组提醒使用。" FontSize="11"
-                                       Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
-                        </StackPanel>
-                        <ToggleSwitch Grid.Column="1"
-                                      IsChecked="{Binding ContactGroupsPageEnabled, Mode=TwoWay}"
-                                      OnContent=""
-                                      OffContent="" />
-                    </Grid>
-
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" Spacing="1">
-                            <TextBlock Text="指令库" FontWeight="Medium" />
-                            <TextBlock Text="需要先启用通讯组；关闭通讯组时会自动关闭。"
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                            <TextBlock>
+                                <Run Text="MailIsland " FontSize="24" />
+                                <Run Text="{Binding Version}" />
+                                <Run Text=" · " />
+                                <Run Text="{Binding Author}" />
+                            </TextBlock>
+                            <TextBlock Text="{Binding Copyright}"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            <TextBlock Text="{Binding LicenseText}"
                                        FontSize="11"
                                        Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
                         </StackPanel>
-                        <ToggleSwitch Grid.Column="1"
-                                      IsChecked="{Binding CommandLibraryPageEnabled, Mode=TwoWay}"
-                                      IsEnabled="{Binding CanEnableCommandLibrary}"
-                                      OnContent=""
-                                      OffContent="" />
-                    </Grid>
 
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" Spacing="1">
-                            <TextBlock Text="关于" FontWeight="Medium" />
-                            <TextBlock Text="固定显示，不可关闭。" FontSize="11"
-                                       Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                        <Button Grid.Column="2"
+                                Content="GitHub 仓库"
+                                VerticalAlignment="Top"
+                                Tag="https://github.com/ywydog/MailIsland"
+                                Click="OnLinkClick" />
+                    </Grid>
+                </Border>
+
+                <controls:FASettingsExpander Header="友情链接"
+                                           Description="相关项目与参考实现">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="MailIsland 是社区制作的 ClassIsland 邮箱插件，以下项目提供了实现参考或生态支持。"
+                                   TextWrapping="Wrap"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Content="SystemTools"
+                                    Tag="https://github.com/Programmer-MrWang/SystemTools"
+                                    Click="OnLinkClick" />
+                            <Button Content="Thunderbird for Android"
+                                    Tag="https://github.com/thunderbird/thunderbird-android"
+                                    Click="OnLinkClick" />
                         </StackPanel>
-                        <ToggleSwitch Grid.Column="1"
-                                      IsChecked="True"
-                                      IsEnabled="False"
-                                      OnContent=""
-                                      OffContent="" />
-                    </Grid>
+                    </StackPanel>
+                </controls:FASettingsExpander>
 
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                        <TextBlock Grid.Column="0"
-                                   Text="修改页面注册后需要重启 ClassIsland 才会更新设置导航。"
-                                   VerticalAlignment="Center"
+                <controls:FASettingsExpander Header="页面注册"
+                                           Description="选择要在 ClassIsland 设置中显示的插件页面">
+                    <controls:FASettingsExpander.Footer>
+                        <Button Content="管理页面注册…"
+                                Width="160"
+                                Click="OnManagePagesClick" />
+                    </controls:FASettingsExpander.Footer>
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="{Binding EnabledPagesSummary}"
+                                   TextWrapping="Wrap"
+                                   FontSize="13"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Text="收件箱与关于页固定显示；发件箱和指令库默认关闭，指令库需要先启用通讯组。修改后应用并重启。"
                                    TextWrapping="Wrap"
                                    FontSize="12"
                                    Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
-                        <Button Grid.Column="1"
-                                Content="重启 ClassIsland"
-                                Click="OnRestartClick" />
-                    </Grid>
-                </StackPanel>
-            </controls:FASettingsExpander>
+                    </StackPanel>
+                </controls:FASettingsExpander>
 
-            <controls:FASettingsExpander Header="README"
-                                       Description="查看插件的使用说明与项目介绍">
-                <StackPanel Spacing="8">
-                    <TextBlock Text="README 会以 Markdown 形式打开；如果插件目录中没有 README，可前往 GitHub 仓库查看。"
-                               TextWrapping="Wrap"
-                               FontSize="12"
-                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                    <Button Content="打开 README"
-                            Classes="accent"
-                            Click="OnOpenReadmeClick" />
-                </StackPanel>
-            </controls:FASettingsExpander>
+                <controls:FASettingsExpander Header="README"
+                                           Description="查看插件的使用说明与项目介绍">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="README 会以 Markdown 形式打开；如果插件目录中没有 README，可前往 GitHub 仓库查看。"
+                                   TextWrapping="Wrap"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        <Button Content="打开 README"
+                                Classes="accent"
+                                Click="OnOpenReadmeClick" />
+                    </StackPanel>
+                </controls:FASettingsExpander>
 
-            <TextBlock x:Name="StatusText"
-                       Text="{Binding Status}"
-                       FontSize="12"
-                       TextWrapping="Wrap"
-                       Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
-        </StackPanel>
-    </ciControls:StickyScrollViewer>
+            </StackPanel>
+        </ciControls:StickyScrollViewer>
+    </ci:DrawerHost>
 </ci:SettingsPageBase>
