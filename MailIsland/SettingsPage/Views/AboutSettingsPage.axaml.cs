@@ -1,8 +1,8 @@
-using System.Net.Http;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 using Avalonia.Styling;
 using ClassIsland.Core.Abstractions.Controls;
 using ClassIsland.Core.Abstractions.Services;
@@ -21,11 +21,13 @@ using MailIsland.Shared;
 namespace MailIsland.SettingsPage.Views;
 
 /// <summary>关于页：插件信息、友情链接、页面注册与 README。</summary>
+[Group(GlobalConstants.SettingsGroupId)]
 [HidePageTitle]
 [SettingsPageInfo("mailisland.settings.about", "关于", FluentIcons.InfoRegular, FluentIcons.InfoRegular)]
 public partial class AboutSettingsPage : SettingsPageBase
 {
-    private static readonly HttpClient HttpClient = CreateHttpClient();
+    private const string BannerAssetUri = "avares://MailIsland/Assets/banner.png";
+
     private Bitmap? _banner;
     private Bitmap? _pluginIcon;
 
@@ -43,14 +45,15 @@ public partial class AboutSettingsPage : SettingsPageBase
 
     public AboutSettingsViewModel ViewModel { get; }
 
-    private async void OnLoaded(object? sender, RoutedEventArgs e)
+    private void OnLoaded(object? sender, RoutedEventArgs e)
     {
-        await LoadBannerAsync();
+        LoadBanner();
     }
 
     private void OnUnloaded(object? sender, RoutedEventArgs e)
     {
         BannerImage.Source = null;
+        BannerFallback.IsVisible = true;
         _banner?.Dispose();
         _banner = null;
     }
@@ -65,23 +68,25 @@ public partial class AboutSettingsPage : SettingsPageBase
         RequestRestart();
     }
 
-    private async Task LoadBannerAsync()
+    private void LoadBanner()
     {
         try
         {
-            var bytes = await HttpClient.GetByteArrayAsync(AboutSettingsViewModel.BannerUrl);
-            using var stream = new MemoryStream(bytes);
+            using var stream = AssetLoader.Open(new Uri(BannerAssetUri));
             var bitmap = new Bitmap(stream);
             _banner?.Dispose();
             _banner = bitmap;
             BannerImage.Source = bitmap;
-            BannerPanel.IsVisible = true;
+            BannerFallback.IsVisible = false;
         }
         catch
         {
-            // 离线时保留标题栏，不显示远程 Banner
-            BannerPanel.IsVisible = false;
+            // 内嵌资源缺失时退回渐变文字头图
+            BannerImage.Source = null;
+            BannerFallback.IsVisible = true;
         }
+
+        BannerPanel.IsVisible = true;
     }
 
     private void LoadPluginIcon()
@@ -181,15 +186,5 @@ public partial class AboutSettingsPage : SettingsPageBase
         }
 
         IAppHost.TryGetService<IUriNavigationService>()?.NavigateWrapped(new Uri(url));
-    }
-
-    private static HttpClient CreateHttpClient()
-    {
-        var client = new HttpClient
-        {
-            Timeout = TimeSpan.FromSeconds(20)
-        };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("MailIsland/1.0");
-        return client;
     }
 }

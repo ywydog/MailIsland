@@ -1,4 +1,4 @@
-![MailIsland](https://raw.githubusercontent.com/ywydog/MailIsland/an/docs/assets/banner.png)
+![MailIsland](https://cdn.jsdelivr.net/gh/ywydog/MailIsland@an/docs/assets/banner.png)
 
 # MailIsland
 

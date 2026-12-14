@@ -113,11 +113,29 @@
                                 <GradientStop Color="#00FFFFFF" Offset="0.92" />
                             </LinearGradientBrush>
                         </Panel.OpacityMask>
-                        <Image x:Name="BannerImage"
-                               Stretch="Uniform"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Top"
-                               MaxWidth="{StaticResource SettingsContainerWidth}" />
+                        <Grid>
+                            <Border x:Name="BannerFallback"
+                                    MinHeight="180"
+                                    Background="#020A10">
+                                <StackPanel HorizontalAlignment="Center"
+                                            VerticalAlignment="Center"
+                                            Spacing="8"
+                                            Margin="24,32">
+                                    <TextBlock Text="MailIsland"
+                                               FontSize="40"
+                                               FontWeight="SemiBold"
+                                               Foreground="White" />
+                                    <TextBlock Text="稳住，接住，你的每封邮件。"
+                                               FontSize="16"
+                                               Foreground="#B8C7D9" />
+                                </StackPanel>
+                            </Border>
+                            <Image x:Name="BannerImage"
+                                   Stretch="Uniform"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Top"
+                                   MaxWidth="{StaticResource SettingsContainerWidth}" />
+                        </Grid>
                     </Panel>
 
                     <Border Margin="12,16,18,0"

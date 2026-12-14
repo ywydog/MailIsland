@@ -10,9 +10,6 @@ namespace MailIsland.SettingsPage.SettingsViewModels;
 /// <summary>关于页：版本、作者、页面注册与 README 入口。</summary>
 public partial class AboutSettingsViewModel : ObservableObject
 {
-    public const string BannerUrl =
-        "https://raw.githubusercontent.com/ywydog/MailIsland/an/docs/assets/banner.png";
-
     public const string RepositoryUrl = "https://github.com/ywydog/MailIsland";
     public const string SystemToolsUrl = "https://github.com/Programmer-MrWang/SystemTools";
     public const string ThunderbirdAndroidUrl = "https://github.com/thunderbird/thunderbird-android";

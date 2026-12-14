@@ -49,9 +49,14 @@
     <None Update="icon.png">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
-    <!-- 关于页离线展示 README；Banner 只放在仓库 docs 目录，不随插件打包 -->
+    <!-- 关于页离线展示 README；Banner 通过 AvaloniaResource 内嵌进程序集，
+         无网络也能显示，且 CIPX 解压目录不会出现独立的 banner 文件 -->
     <None Include="../README.md" Link="README.md">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="Assets/banner.png" />
   </ItemGroup>
 </Project>
